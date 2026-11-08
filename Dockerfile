@@ -9,7 +9,7 @@ COPY --chown=app migrations migrations
 COPY --chown=app app app
 COPY --chown=app scripts/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
-ENV DATABASE_URL=sqlite+aiosqlite:////data/app.db
+ENV DATABASE_URL=sqlite+aiosqlite:////data/app.db TZ=Europe/Moscow
 EXPOSE 8000
 ENTRYPOINT ["/entrypoint.sh"]
 # Один worker: SQLite держит одного писателя

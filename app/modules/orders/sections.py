@@ -26,7 +26,7 @@ visits = make_crud_router(
 )
 equipment = make_crud_router(
     prefix="/orders/{order_id:int}/equipment", title="Оборудование", model=OrderEquipment,
-    parent="order_id", order_by=[OrderEquipment.id],
+    parent="order_id", order_by=[OrderEquipment.id], trigger="equipment-changed",
     fields=[Field("equipment_model_id", "Модель", "select", options=equipment_options),
             Field("serial_number", "Серийный номер", required=False),
             Field("fault_description", "Неисправность", required=False)],

@@ -40,8 +40,9 @@
   </label>
   <button type="submit">Сохранить</button>
 </form>
-{% for part in ['equipment', 'services', 'materials', 'expenses', 'visits'] %}
-<section hx-get="/orders/{{ order.id }}/{{ part }}" hx-trigger="load" hx-swap="outerHTML" aria-busy="true"></section>
+{# услуги выбирают оборудование заказа, поэтому перечитываются при его изменении #}
+{% for part, refresh in [('equipment', ''), ('services', ', equipment-changed from:body'), ('materials', ''), ('expenses', ''), ('visits', '')] %}
+<div hx-get="/orders/{{ order.id }}/{{ part }}" hx-trigger="load{{ refresh }}" hx-swap="innerHTML"></div>
 {% endfor %}
 <form method="post" action="/orders/{{ order.id }}/delete" onsubmit="return confirm('Удалить заказ со всеми данными?')">
   <button type="submit" class="secondary outline">Удалить заказ</button>

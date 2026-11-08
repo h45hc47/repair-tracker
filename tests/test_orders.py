@@ -79,7 +79,7 @@ async def test_service_items(client):
         "service_id": "2", "quantity": "2", "customer_price": "3500,50", "order_equipment_id": "1"})
     assert f"3{NB}500,50" in r.text and "Unox XEVC · SN1" in r.text
     assert "Замена тэна" in (await client.get("/orders/1/services")).text
-    assert "Замена тэна" not in (await client.get("/orders/2/services")).text
+    assert f"3{NB}500,50" not in (await client.get("/orders/2/services")).text  # строка только в заказе 1
     assert (await client.get("/orders/2/services/1")).status_code == 404
 
     # оборудование чужого заказа, количество 0, лишние нули в деньгах
@@ -136,7 +136,7 @@ async def test_materials_and_expenses(client):
     r = await client.post("/orders/1/expenses", data={"category": "парковка", "amount": "100"})
     assert "парковка" in r.text  # дата необязательна
     assert (await client.post("/orders/1/expenses", data={"category": "х", "amount": "-1"})).headers["HX-Retarget"]
-    assert "парковка" not in (await client.get("/orders/2/expenses")).text
+    assert "<td>парковка</td>" not in (await client.get("/orders/2/expenses")).text
 
     assert (await client.delete("/orders/1/expenses/1")).text == ""
     assert (await client.post("/orders/1/delete")).status_code == 303
@@ -165,7 +165,7 @@ async def test_visit_times(client):
 async def test_order_totals(client):
     await client.post("/orders", data=BASE)  # доля 50% из настроек
     await client.post("/catalog/services", data={"name": "Диагностика", "base_price": "1500"})
-    assert f"0,00" in (await client.get("/orders/1/totals")).text
+    assert "0,00" in (await client.get("/orders/1/totals")).text
 
     r = await client.post("/orders/1/services", data={"service_id": "1", "quantity": "2"})
     assert r.headers["HX-Trigger"] == "totals-changed"
@@ -198,5 +198,5 @@ async def test_totals_isolated_between_orders(client):
     await client.post("/orders", data=BASE)
     await client.post("/orders", data=BASE | {"title": "Второй"})
     await client.post("/orders/1/expenses", data={"category": "х", "amount": "100"})
-    assert f"-100,00" in (await client.get("/orders/1/totals")).text
+    assert "-100,00" in (await client.get("/orders/1/totals")).text
     assert "-100,00" not in (await client.get("/orders/2/totals")).text

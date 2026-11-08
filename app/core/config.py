@@ -8,6 +8,7 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite+aiosqlite:///./data/app.db"
     debug: bool = False
+    tz: str = "Europe/Moscow"  # календарные дни приложения: просрочка, отчёты, имена бэкапов
 
 
 @lru_cache

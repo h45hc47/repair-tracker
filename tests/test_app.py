@@ -1,26 +1,14 @@
 from datetime import date
 
-import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 import app.core.registry  # noqa: F401
-from app.core.db import Base, make_engine
 from app.main import app
 from app.modules.catalog.models import Service
 from app.modules.orders.models import Order, OrderStatus, ServiceItem
-
-
-@pytest.fixture
-async def session(tmp_path):
-    engine = make_engine(f"sqlite+aiosqlite:///{tmp_path}/t.db")
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    async with async_sessionmaker(engine, expire_on_commit=False)() as s:
-        yield s
-    await engine.dispose()
 
 
 async def test_health():

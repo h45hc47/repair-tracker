@@ -1,9 +1,10 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import clock
 from app.core.db import get_session
 from app.core.templating import templates
 from app.modules.finance.calc import overdue_days
@@ -21,7 +22,7 @@ TABS = [(None, "Все"), ("in_progress", "В работе"), ("awaiting_payment
 
 async def _list_page(request, s, *, status=None, values=None, error=None, code=200):
     due = (await get_app_settings(s)).payment_due_days
-    today = date.today()
+    today = clock.today()
     orders = await repo.list_orders(s, status, overdue_before=today - timedelta(days=due))
     overdue = {o.id: overdue_days(o.completed_at, o.paid_at, due, today) for o in orders}
     ctx = {"title": "Заказы", "orders": orders, "overdue": overdue, "totals": await repo.orders_totals(s, orders),
@@ -32,7 +33,7 @@ async def _list_page(request, s, *, status=None, values=None, error=None, code=2
 
 async def _detail_page(request, s, order, *, values=None, error=None, code=200):
     due = (await get_app_settings(s)).payment_due_days
-    late = overdue_days(order.completed_at, order.paid_at, due, date.today())
+    late = overdue_days(order.completed_at, order.paid_at, due, clock.today())
     ctx = {"title": order.title, "order": order, "overdue": late, "totals": (await repo.orders_totals(s, [order]))[order.id],
            "clients": await repo.list_clients(s),
            "values": values or order_values(order), "error": error}

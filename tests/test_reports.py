@@ -1,7 +1,9 @@
-from datetime import date, timedelta
+from datetime import timedelta
+
+from app.core import clock
 
 NB = "\u202f"
-TODAY = date.today()
+TODAY = clock.today()
 
 
 def iso(days_ago: int) -> str:
@@ -26,7 +28,7 @@ async def test_overdue(client):
     base = {"started_at": iso(40), "my_share_percent": "50"}
     await client.post("/orders", data={"title": "Старый", "started_at": iso(40)})
     await client.post("/orders", data={"title": "Свежий", "started_at": iso(40)})
-    await client.post("/orders", data={"title": "В работе", "started_at": iso(40)})
+    await client.post("/orders", data={"title": "Идёт ремонт", "started_at": iso(40)})
     await client.post("/orders/1", data=base | {"title": "Старый", "completed_at": iso(20)})
     await client.post("/orders/2", data=base | {"title": "Свежий", "completed_at": iso(3)})
 
@@ -34,7 +36,7 @@ async def test_overdue(client):
     assert "оплата просрочена на 6 дн." in (await client.get("/orders/1")).text
     assert "просрочена" not in (await client.get("/orders/2")).text
     late = (await client.get("/orders?status=overdue")).text
-    assert "Старый" in late and "Свежий" not in late and "В работе" not in late
+    assert "Старый" in late and "Свежий" not in late and "Идёт ремонт" not in late
 
     await client.post("/settings", data={"default_share_percent": "50", "payment_due_days": "30"})
     assert "Просрочен на" not in (await client.get("/orders")).text  # срок из настроек
@@ -54,7 +56,8 @@ async def test_reports(client):
     await client.post("/catalog/equipment", data={"manufacturer": "Unox", "model": "XEVC"})
     await client.post("/orders", data={"title": "Оплаченный", "started_at": iso(20), "client_id": "1"})
     await client.post("/orders/1/equipment", data={"equipment_model_id": "1"})
-    await client.post("/orders/1/services", data={"service_id": "1", "quantity": "2"})
+    await client.post("/orders/1/services", data={"service_id": "1", "quantity": "2",
+                                                  "order_equipment_id": "1"})
     await client.post("/orders/1/materials", data={
         "name": "Тэн", "quantity": "2", "customer_price": "1000", "purchase_price": "800"})
     await client.post("/orders/1/expenses", data={"category": "транспорт", "amount": "350"})
@@ -71,5 +74,35 @@ async def test_reports(client):
     assert f"1{NB}500,00" in r  # ждёт оплаты
     assert "7.0 дн." in r
     assert "Кафе «Север»" in r and "транспорт" in r and "Закупка материалов" in r
-    assert "Unox XEVC" in r and "1 зак., 1 ед." in r
+    assert "Unox XEVC" in r and f"3{NB}000,00 · 1 зак., 1 ед." in r  # выручка по привязанным услугам
+    assert f"Без привязки: 1{NB}500,00" in r  # услуга второго заказа к оборудованию не привязана
+    assert 'id="chart-data"' in r and '"labels"' in r  # данные для Chart.js
     assert "Должник" in r and "16 дн." in r  # 30 - 14
+
+
+async def test_model_revenue_follows_service_link(client):
+    await client.post("/catalog/services", data={"name": "Диагностика", "base_price": "1000"})
+    await client.post("/catalog/equipment", data={"manufacturer": "Unox", "model": "A"})
+    await client.post("/catalog/equipment", data={"manufacturer": "Rational", "model": "B"})
+    await client.post("/orders", data={"title": "Заказ", "started_at": iso(1)})
+    await client.post("/orders/1/equipment", data={"equipment_model_id": "1"})
+    await client.post("/orders/1/equipment", data={"equipment_model_id": "2"})
+    await client.post("/orders/1/services", data={"service_id": "1", "order_equipment_id": "2"})
+    await client.post("/orders/1/services", data={"service_id": "1", "quantity": "3",
+                                                  "order_equipment_id": "2"})
+
+    r = (await client.get("/reports")).text
+    assert f"4{NB}000,00 · 1 зак., 1 ед." in r  # Rational B: 1000 + 3×1000
+    assert "0,00 · 1 зак., 1 ед." in r  # Unox A: без услуг
+    assert r.index("Rational B") < r.index("Unox A")  # сортировка по выручке
+    # смена оборудования обновляет блок услуг в карточке
+    created = await client.post("/orders/1/equipment", data={"equipment_model_id": "1"})
+    assert created.headers["HX-Trigger"] == "equipment-changed"
+    assert "equipment-changed from:body" in (await client.get("/orders/1")).text
+
+
+async def test_today_uses_configured_timezone():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    assert clock.today() == datetime.now(ZoneInfo("Europe/Moscow")).date()

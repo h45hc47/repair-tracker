@@ -1,4 +1,5 @@
 import pytest
+
 from app.core.money import format_money, parse_money
 
 NB = "\u202f"

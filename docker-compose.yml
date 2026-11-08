@@ -1,8 +1,11 @@
 services:
   app:
     build: .
+    image: repair-tracker:local
     ports:
       - "127.0.0.1:8000:8000"   # только этот компьютер; для домашней сети: "8000:8000"
+    environment:
+      TZ: Europe/Moscow
     volumes:
       - ./data:/data
     restart: unless-stopped
@@ -11,3 +14,20 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+
+  # Раз в сутки делает консистентную копию БД в ./backups (хранятся последние BACKUP_KEEP штук)
+  backup:
+    image: repair-tracker:local
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      TZ: Europe/Moscow
+      BACKUP_DIR: /backups
+      BACKUP_KEEP: "14"
+    volumes:
+      - ./data:/data
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["while true; do python -m app.core.backup; sleep 86400; done"]
+    restart: unless-stopped

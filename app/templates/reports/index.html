@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
-{% macro chart(rows, empty="Данных пока нет.") %}
+{% macro chart(key, rows, empty="Данных пока нет.") %}
+<div class="chart" data-chart="{{ key }}">
 {% if not rows %}<p>{{ empty }}</p>{% endif %}
 {% for b in rows %}
 <div class="bar-row">
@@ -9,6 +10,7 @@
   <span class="bar-value">{{ b.text }}</span>
 </div>
 {% endfor %}
+</div>
 {% endmacro %}
 <h1>Отчёты</h1>
 <div class="grid">
@@ -19,24 +21,24 @@
 
 <h2>Прибыль по месяцам</h2>
 <p><small>По дате оплаты, последние 12 месяцев.</small></p>
-{{ chart(r.income) }}
+{{ chart("income", r.income) }}
 
 <div class="grid">
   <section>
     <h2>Структура затрат</h2>
     <p><small>Закупка материалов и расходы по всем заказам.</small></p>
-    {{ chart(r.costs) }}
+    {{ chart("costs", r.costs) }}
   </section>
   <section>
     <h2>Топ клиентов</h2>
     <p><small>Прибыль по оплаченным заказам.</small></p>
-    {{ chart(r.clients) }}
+    {{ chart("clients", r.clients) }}
   </section>
 </div>
 
-<h2>Оборудование</h2>
-<p><small>Модели по числу единиц в заказах.</small></p>
-{{ chart(r.models) }}
+<h2>Выручка по моделям оборудования</h2>
+<p><small>Услуги, привязанные к единице оборудования в заказе (все заказы).{% if r.unlinked_services %} Без привязки: {{ r.unlinked_services|money }}.{% endif %}</small></p>
+{{ chart("models", r.models) }}
 
 <h2>Просроченные оплаты</h2>
 {% if not r.overdue %}
@@ -58,4 +60,45 @@
   </table>
 </div>
 {% endif %}
+<script type="application/json" id="chart-data">{{ r.charts|tojson }}</script>
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script>
+  // Без Chart.js (файла нет в static/vendor) остаются полоски из HTML
+  (function () {
+    if (!window.Chart) return;
+    const data = JSON.parse(document.getElementById('chart-data').textContent);
+    const css = getComputedStyle(document.documentElement);
+    const primary = css.getPropertyValue('--pico-primary').trim() || '#1095c1';
+    const danger = css.getPropertyValue('--pico-del-color').trim() || '#c62828';
+    const palette = ['#1095c1', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#14b8a6', '#64748b', '#ec4899'];
+    Chart.defaults.color = getComputedStyle(document.body).color;
+    Chart.defaults.font.family = 'inherit';
+
+    function draw(key, type, horizontal) {
+      const box = document.querySelector('[data-chart="' + key + '"]');
+      const d = data[key];
+      if (!box || !d || !d.labels.length) return;
+      box.innerHTML = '<canvas></canvas>';
+      box.style.height = (type === 'doughnut' ? 300 : horizontal ? d.labels.length * 34 + 50 : 280) + 'px';
+      const colors = type === 'doughnut' ? d.labels.map((_, i) => palette[i % palette.length])
+                                         : d.values.map(v => v < 0 ? danger : primary);
+      new Chart(box.firstChild, {
+        type,
+        data: {labels: d.labels, datasets: [{data: d.values, backgroundColor: colors, texts: d.texts}]},
+        options: {
+          maintainAspectRatio: false,
+          indexAxis: horizontal ? 'y' : 'x',
+          plugins: {
+            legend: {display: type === 'doughnut', position: 'bottom'},
+            tooltip: {callbacks: {label: c => (type === 'doughnut' ? c.label + ': ' : '') + c.dataset.texts[c.dataIndex]}}
+          }
+        }
+      });
+    }
+    draw('income', 'bar', false);
+    draw('costs', 'doughnut', false);
+    draw('clients', 'bar', true);
+    draw('models', 'bar', true);
+  })();
+</script>
 {% endblock %}
