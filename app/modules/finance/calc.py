@@ -1,6 +1,7 @@
 """Чистые расчёты без БД и веб-слоя. Суммы в копейках, процент целый (0-100)."""
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
 
 
 @dataclass(frozen=True)
@@ -50,3 +51,10 @@ def calc_order(
         expenses=expenses_total,
         net_profit=my_services + my_materials - expenses_total,
     )
+
+
+def overdue_days(completed_at: date | None, paid_at: date | None, due_days: int, today: date) -> int:
+    """На сколько дней просрочена оплата (0: не просрочена, не завершён или уже оплачен)."""
+    if completed_at is None or paid_at is not None:
+        return 0
+    return max(0, (today - completed_at).days - due_days)

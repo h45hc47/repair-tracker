@@ -16,4 +16,6 @@ templates.env.globals["nav"] = [
     ("/catalog/services", "Услуги"),
     ("/catalog/equipment", "Оборудование"),
     ("/clients", "Клиенты"),
+    ("/reports", "Отчёты"),
+    ("/settings", "Настройки"),
 ]

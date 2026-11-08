@@ -1,11 +1,14 @@
 <tr>
-  {% for f in fields %}{% set v = item|attr(f.name) %}
+  {% for f in fields %}{% set v = f.value(item) if f.kind == 'computed' else item|attr(f.name) %}
   <td>
-    {% if f.kind == 'select' %}
+    {% if f.kind == 'computed' %}{{ v|money }}
+    {% elif f.kind == 'select' %}
     <select name="{{ f.name }}" aria-label="{{ f.label }}"{% if f.required %} required{% endif %}>
       <option value="">{{ f.label }}</option>
       {% for ov, l, active in opts[f.name] if active or ov == v %}<option value="{{ ov }}"{% if ov == v %} selected{% endif %}>{{ l }}</option>{% endfor %}
     </select>
+    {% elif f.kind == 'time' %}
+    <input type="time" name="{{ f.name }}" aria-label="{{ f.label }}" value="{{ v.strftime('%H:%M') if v else '' }}"{% if f.required %} required{% endif %}>
     {% elif f.kind == 'date' %}
     <input type="date" name="{{ f.name }}" aria-label="{{ f.label }}" value="{{ v.isoformat() if v else '' }}"{% if f.required %} required{% endif %}>
     {% else %}

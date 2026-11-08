@@ -5,13 +5,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.crud import Field, make_crud_router
 from app.modules.catalog.models import Service
 from app.modules.catalog.options import equipment_options, service_options
-from app.modules.orders.models import OrderEquipment, ServiceItem, Visit
+from app.modules.orders.models import Expense, MaterialItem, OrderEquipment, ServiceItem, Visit
 from app.modules.orders.options import order_equipment_options
+
+TOTALS = "totals-changed"  # событие HTMX: панель итогов в карточке заказа перечитывается
+
+
+async def prepare_visit(request: Request, s: AsyncSession, data: dict, item: Visit | None) -> None:
+    if data["arrived_at"] and data["left_at"] and data["left_at"] <= data["arrived_at"]:
+        raise ValueError("Время ухода должно быть позже времени прихода")
+
 
 visits = make_crud_router(
     prefix="/orders/{order_id:int}/visits", title="Визиты", model=Visit, parent="order_id",
-    order_by=[Visit.visited_at, Visit.id],
-    fields=[Field("visited_at", "Дата визита", "date"), Field("note", "Заметка", required=False)],
+    order_by=[Visit.visited_at, Visit.arrived_at, Visit.id], prepare=prepare_visit,
+    fields=[Field("visited_at", "Дата визита", "date"),
+            Field("arrived_at", "Пришёл", "time", required=False),
+            Field("left_at", "Ушёл", "time", required=False),
+            Field("note", "Заметка", required=False)],
 )
 equipment = make_crud_router(
     prefix="/orders/{order_id:int}/equipment", title="Оборудование", model=OrderEquipment,
@@ -48,16 +59,38 @@ async def prepare_service_item(request: Request, s: AsyncSession, data: dict,
 
 services = make_crud_router(
     prefix="/orders/{order_id:int}/services", title="Услуги", model=ServiceItem, parent="order_id",
-    order_by=[ServiceItem.id], prepare=prepare_service_item,
+    order_by=[ServiceItem.id], prepare=prepare_service_item, trigger=TOTALS,
     fields=[Field("service_id", "Услуга", "select", options=service_options, display="name"),
             Field("quantity", "Кол-во", "int", required=False, initial="1"),
             Field("customer_price", "Цена за ед.", "money", required=False,
                   placeholder="Цена (пусто: из каталога)"),
+            Field("total", "Сумма", "computed", value=lambda i: i.quantity * i.customer_price),
             Field("order_equipment_id", "Оборудование", "select", required=False,
                   options=order_equipment_options)],
+)
+materials = make_crud_router(
+    prefix="/orders/{order_id:int}/materials", title="Материалы", model=MaterialItem,
+    parent="order_id", order_by=[MaterialItem.id], trigger=TOTALS,
+    fields=[Field("name", "Материал"),
+            Field("quantity", "Кол-во", "int", initial="1"),
+            Field("customer_price", "Цена для заказчика за ед.", "money", placeholder="Цена заказчику"),
+            Field("purchase_price", "Моя закупка за ед.", "money", placeholder="Моя закупка"),
+            Field("total", "Сумма", "computed", value=lambda i: i.quantity * i.customer_price),
+            Field("margin", "Маржа", "computed",
+                  value=lambda i: i.quantity * (i.customer_price - i.purchase_price))],
+)
+expenses = make_crud_router(
+    prefix="/orders/{order_id:int}/expenses", title="Расходы", model=Expense, parent="order_id",
+    order_by=[Expense.spent_at, Expense.id], trigger=TOTALS,
+    fields=[Field("category", "Категория", placeholder="Категория (транспорт, парковка…)"),
+            Field("amount", "Сумма", "money"),
+            Field("spent_at", "Дата", "date", required=False),
+            Field("note", "Заметка", required=False)],
 )
 
 router = APIRouter()
 router.include_router(visits)
 router.include_router(equipment)
 router.include_router(services)
+router.include_router(materials)
+router.include_router(expenses)

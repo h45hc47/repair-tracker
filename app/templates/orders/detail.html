@@ -2,7 +2,10 @@
 {% block content %}
 <p><a href="/orders">← Все заказы</a></p>
 <h1>{{ order.title }}</h1>
-<p>Статус: <strong>{{ order.status|status_label }}</strong></p>
+<p>Статус: <strong>{{ order.status|status_label }}</strong>{% if overdue %} <mark>оплата просрочена на {{ overdue }} дн.</mark>{% endif %}</p>
+<section id="totals" hx-get="/orders/{{ order.id }}/totals" hx-trigger="totals-changed from:body">
+  {% include "orders/totals.html" %}
+</section>
 <form method="post" action="/orders/{{ order.id }}">
   {% if error %}<p role="alert" style="color: var(--pico-del-color)">{{ error }}</p>{% endif %}
   <label>Название
@@ -37,7 +40,7 @@
   </label>
   <button type="submit">Сохранить</button>
 </form>
-{% for part in ['equipment', 'services', 'visits'] %}
+{% for part in ['equipment', 'services', 'materials', 'expenses', 'visits'] %}
 <section hx-get="/orders/{{ order.id }}/{{ part }}" hx-trigger="load" hx-swap="outerHTML" aria-busy="true"></section>
 {% endfor %}
 <form method="post" action="/orders/{{ order.id }}/delete" onsubmit="return confirm('Удалить заказ со всеми данными?')">

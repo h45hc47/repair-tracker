@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Настройки</h1>
+<form method="post" action="/settings">
+  {% if error %}<p role="alert" style="color: var(--pico-del-color)">{{ error }}</p>{% endif %}
+  {% if saved %}<p><ins>Сохранено</ins></p>{% endif %}
+  <label>Моя доля по умолчанию, %
+    <input type="number" name="default_share_percent" min="0" max="100" step="1" value="{{ values['default_share_percent'] }}" required>
+    <small>Копируется в новые заказы. Уже созданные заказы не меняются.</small>
+  </label>
+  <label>Срок оплаты, дней
+    <input type="number" name="payment_due_days" min="0" max="3650" step="1" value="{{ values['payment_due_days'] }}" required>
+    <small>Завершённый заказ без оплаты считается просроченным, когда с даты завершения прошло больше дней.</small>
+  </label>
+  <button type="submit">Сохранить</button>
+</form>
+{% endblock %}

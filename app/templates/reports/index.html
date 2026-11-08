@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+{% macro chart(rows, empty="Данных пока нет.") %}
+{% if not rows %}<p>{{ empty }}</p>{% endif %}
+{% for b in rows %}
+<div class="bar-row">
+  <span class="bar-label" title="{{ b.label }}">{{ b.label }}</span>
+  <span class="bar-track"><span class="bar{% if b.negative %} negative{% endif %}" style="width: {{ b.pct }}%"></span></span>
+  <span class="bar-value">{{ b.text }}</span>
+</div>
+{% endfor %}
+{% endmacro %}
+<h1>Отчёты</h1>
+<div class="grid">
+  <article><small>Прибыль по оплаченным</small><h3>{{ r.profit_paid|money }}</h3><small>заказов: {{ r.paid_count }}</small></article>
+  <article><small>Ждёт оплаты</small><h3>{{ r.awaiting_total|money }}</h3><small>заказов: {{ r.awaiting_count }}, сумма для заказчика</small></article>
+  <article><small>Срок оплаты</small><h3>{% if r.avg_pay_days is not none %}{{ r.avg_pay_days }} дн.{% else %}—{% endif %}</h3><small>{% if r.max_pay_days is not none %}в среднем, максимум {{ r.max_pay_days }} дн.{% else %}нет оплаченных заказов{% endif %}</small></article>
+</div>
+
+<h2>Прибыль по месяцам</h2>
+<p><small>По дате оплаты, последние 12 месяцев.</small></p>
+{{ chart(r.income) }}
+
+<div class="grid">
+  <section>
+    <h2>Структура затрат</h2>
+    <p><small>Закупка материалов и расходы по всем заказам.</small></p>
+    {{ chart(r.costs) }}
+  </section>
+  <section>
+    <h2>Топ клиентов</h2>
+    <p><small>Прибыль по оплаченным заказам.</small></p>
+    {{ chart(r.clients) }}
+  </section>
+</div>
+
+<h2>Оборудование</h2>
+<p><small>Модели по числу единиц в заказах.</small></p>
+{{ chart(r.models) }}
+
+<h2>Просроченные оплаты</h2>
+{% if not r.overdue %}
+<p>Просроченных заказов нет.</p>
+{% else %}
+<div class="scroll">
+  <table>
+    <thead><tr><th>Заказ</th><th>Клиент</th><th>Сумма</th><th>Просрочка</th></tr></thead>
+    <tbody>
+      {% for x in r.overdue %}
+      <tr>
+        <td><a href="/orders/{{ x.order.id }}">{{ x.order.title }}</a></td>
+        <td>{{ x.client }}</td>
+        <td>{{ x.customer_total|money }}</td>
+        <td><mark>{{ x.days }} дн.</mark></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

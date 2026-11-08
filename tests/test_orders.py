@@ -110,3 +110,93 @@ async def test_service_items(client):
     assert (await client.delete("/orders/1/services/2")).text == ""
     assert (await client.post("/orders/1/delete")).status_code == 303
     assert (await client.get("/orders/1/services/1")).status_code == 404
+
+
+async def test_materials_and_expenses(client):
+    await client.post("/orders", data=BASE)
+    await client.post("/orders", data=BASE | {"title": "Второй"})
+    page = (await client.get("/orders/1")).text
+    assert 'hx-get="/orders/1/materials"' in page and 'hx-get="/orders/1/expenses"' in page
+
+    r = await client.post("/orders/1/materials", data={
+        "name": "Тэн 3 кВт", "quantity": "2", "customer_price": "1000", "purchase_price": "800,50"})
+    assert "Тэн 3 кВт" in r.text and f"1{NB}000,00" in r.text and "800,50" in r.text
+    for bad in ({"name": "Тэн", "quantity": "1", "customer_price": "1"},  # нет закупки
+                {"name": "Тэн", "quantity": "0", "customer_price": "1", "purchase_price": "1"},
+                {"name": "", "quantity": "1", "customer_price": "1", "purchase_price": "1"}):
+        assert (await client.post("/orders/1/materials", data=bad)).headers["HX-Retarget"]
+    r = await client.post("/orders/1/materials/1", data={
+        "name": "Тэн 3 кВт", "quantity": "3", "customer_price": "1200", "purchase_price": "800"})
+    assert f"1{NB}200,00" in r.text
+    assert (await client.get("/orders/2/materials/1")).status_code == 404
+
+    r = await client.post("/orders/1/expenses", data={
+        "category": "транспорт", "amount": "350", "spent_at": "2026-11-02"})
+    assert "транспорт" in r.text and "02.11.2026" in r.text
+    r = await client.post("/orders/1/expenses", data={"category": "парковка", "amount": "100"})
+    assert "парковка" in r.text  # дата необязательна
+    assert (await client.post("/orders/1/expenses", data={"category": "х", "amount": "-1"})).headers["HX-Retarget"]
+    assert "парковка" not in (await client.get("/orders/2/expenses")).text
+
+    assert (await client.delete("/orders/1/expenses/1")).text == ""
+    assert (await client.post("/orders/1/delete")).status_code == 303
+    assert (await client.get("/orders/1/materials/1")).status_code == 404
+    assert (await client.get("/orders/1/expenses/2")).status_code == 404
+
+
+async def test_visit_times(client):
+    await client.post("/orders", data=BASE)
+    r = await client.post("/orders/1/visits", data={
+        "visited_at": "2026-11-02", "arrived_at": "09:30", "left_at": "11:15"})
+    assert "09:30" in r.text and "11:15" in r.text
+    r = await client.post("/orders/1/visits", data={"visited_at": "2026-11-03", "arrived_at": "10:00"})
+    assert "10:00" in r.text  # уход можно не указывать
+    for bad in ({"left_at": "09:00", "arrived_at": "09:00"}, {"left_at": "08:00", "arrived_at": "09:00"},
+                {"arrived_at": "25:99"}):
+        resp = await client.post("/orders/1/visits", data={"visited_at": "2026-11-04"} | bad)
+        assert resp.headers["HX-Retarget"].startswith("#error-"), bad
+    edit = await client.get("/orders/1/visits/1/edit")
+    assert 'type="time"' in edit.text and 'value="09:30"' in edit.text
+    r = await client.post("/orders/1/visits/1", data={
+        "visited_at": "2026-11-02", "arrived_at": "09:30", "left_at": "12:00"})
+    assert "12:00" in r.text
+
+
+async def test_order_totals(client):
+    await client.post("/orders", data=BASE)  # доля 50% из настроек
+    await client.post("/catalog/services", data={"name": "Диагностика", "base_price": "1500"})
+    assert f"0,00" in (await client.get("/orders/1/totals")).text
+
+    r = await client.post("/orders/1/services", data={"service_id": "1", "quantity": "2"})
+    assert r.headers["HX-Trigger"] == "totals-changed"
+    assert f"3{NB}000,00" in r.text  # колонка «Сумма» строки
+    r = await client.post("/orders/1/materials", data={
+        "name": "Тэн", "quantity": "2", "customer_price": "1000", "purchase_price": "800"})
+    assert r.headers["HX-Trigger"] == "totals-changed" and "400,00" in r.text  # маржа строки
+    r = await client.post("/orders/1/expenses", data={"category": "транспорт", "amount": "350"})
+    assert r.headers["HX-Trigger"] == "totals-changed"
+
+    # заказчик 3000+2000, моя доля: услуги 1500 + маржа 200, расходы 350, прибыль 1350
+    totals = (await client.get("/orders/1/totals")).text
+    for expected in (f"5{NB}000,00", f"1{NB}500,00", "200,00", "350,00", f"1{NB}350,00"):
+        assert expected in totals, expected
+    assert f"1{NB}350,00" in (await client.get("/orders/1")).text  # панель есть сразу в карточке
+    assert f"1{NB}350,00" in (await client.get("/orders")).text  # и колонка прибыли в списке
+
+    await client.post("/orders/1/expenses", data={"category": "инструмент", "amount": "5000"})
+    assert f"-3{NB}650,00" in (await client.get("/orders/1/totals")).text
+    assert (await client.delete("/orders/1/expenses/2")).headers["HX-Trigger"] == "totals-changed"
+    assert f"1{NB}350,00" in (await client.get("/orders/1/totals")).text
+
+    # визиты и оборудование итоги не трогают
+    r = await client.post("/orders/1/visits", data={"visited_at": "2026-11-02"})
+    assert "HX-Trigger" not in r.headers
+    assert (await client.get("/orders/99/totals")).status_code == 404
+
+
+async def test_totals_isolated_between_orders(client):
+    await client.post("/orders", data=BASE)
+    await client.post("/orders", data=BASE | {"title": "Второй"})
+    await client.post("/orders/1/expenses", data={"category": "х", "amount": "100"})
+    assert f"-100,00" in (await client.get("/orders/1/totals")).text
+    assert "-100,00" not in (await client.get("/orders/2/totals")).text

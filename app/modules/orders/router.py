@@ -1,29 +1,40 @@
+from datetime import date, timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
 from app.core.templating import templates
+from app.modules.finance.calc import overdue_days
 from app.modules.orders import repository as repo
 from app.modules.orders.forms import order_values, parse_order_form
 from app.modules.orders.models import STATUS_LABELS
+from app.modules.settings.service import get_app_settings
 
 router = APIRouter(prefix="/orders", tags=["Заказы"])
 templates.env.filters["status_label"] = lambda status: STATUS_LABELS[status]
 
 TABS = [(None, "Все"), ("in_progress", "В работе"), ("awaiting_payment", "Ждут оплаты"),
-        ("paid", "Оплачены")]
+        ("overdue", "Просрочены"), ("paid", "Оплачены")]
 
 
 async def _list_page(request, s, *, status=None, values=None, error=None, code=200):
-    ctx = {"title": "Заказы", "orders": await repo.list_orders(s, status),
+    due = (await get_app_settings(s)).payment_due_days
+    today = date.today()
+    orders = await repo.list_orders(s, status, overdue_before=today - timedelta(days=due))
+    overdue = {o.id: overdue_days(o.completed_at, o.paid_at, due, today) for o in orders}
+    ctx = {"title": "Заказы", "orders": orders, "overdue": overdue, "totals": await repo.orders_totals(s, orders),
            "clients": await repo.list_clients(s), "tabs": TABS, "current": status,
            "values": values or {}, "error": error}
     return templates.TemplateResponse(request, "orders/list.html", ctx, status_code=code)
 
 
 async def _detail_page(request, s, order, *, values=None, error=None, code=200):
-    ctx = {"title": order.title, "order": order, "clients": await repo.list_clients(s),
+    due = (await get_app_settings(s)).payment_due_days
+    late = overdue_days(order.completed_at, order.paid_at, due, date.today())
+    ctx = {"title": order.title, "order": order, "overdue": late, "totals": (await repo.orders_totals(s, [order]))[order.id],
+           "clients": await repo.list_clients(s),
            "values": values or order_values(order), "error": error}
     return templates.TemplateResponse(request, "orders/detail.html", ctx, status_code=code)
 
@@ -54,6 +65,13 @@ async def _get_or_404(s: AsyncSession, order_id: int):
 @router.get("/{order_id}", response_class=HTMLResponse)
 async def detail(order_id: int, request: Request, s: AsyncSession = Depends(get_session)):
     return await _detail_page(request, s, await _get_or_404(s, order_id))
+
+
+@router.get("/{order_id}/totals", response_class=HTMLResponse)
+async def totals(order_id: int, request: Request, s: AsyncSession = Depends(get_session)):
+    order = await _get_or_404(s, order_id)
+    ctx = {"order": order, "totals": (await repo.orders_totals(s, [order]))[order.id]}
+    return templates.TemplateResponse(request, "orders/totals.html", ctx)
 
 
 @router.post("/{order_id}")

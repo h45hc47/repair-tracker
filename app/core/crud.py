@@ -9,7 +9,7 @@ parent="order_id": раздел вложен в родителя (prefix сод�
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, time
 from html import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -33,17 +33,19 @@ MAX_INT = 10**6
 class Field:
     name: str
     label: str
-    kind: str = "text"  # "text" | "money" | "int" | "date" | "select"
+    kind: str = "text"  # "text" | "money" | "int" | "date" | "time" | "select" | "computed"
     required: bool = True
     options: Options | None = None  # для kind="select"
     min_value: int = 1  # для kind="int"
     initial: str = ""  # значение поля в форме добавления
     placeholder: str | None = None  # подсказка вместо названия поля
     display: str | None = None  # для select: показывать в таблице этот атрибут записи
+    value: Callable[[object], int] | None = None  # для kind="computed": сумма в копейках, только показ
 
 
 def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], order_by: list,
-                     parent: str | None = None, prepare: Prepare | None = None):
+                     parent: str | None = None, prepare: Prepare | None = None,
+                     trigger: str | None = None):
     router = APIRouter(prefix=prefix, tags=[title])
     archivable = hasattr(model, "is_active")
     key = re.sub(r"\W+", "-", prefix).strip("-")  # уникальный суффикс для id элементов
@@ -60,6 +62,12 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
     async def row(request: Request, s: AsyncSession, item, template: str = "crud/row.html"):
         return templates.TemplateResponse(request, template, await ctx(request, s, item=item))
 
+    def fire(response: Response) -> Response:
+        """Сообщает странице, что данные раздела изменились (например, пересчитать итоги)."""
+        if trigger:
+            response.headers["HX-Trigger"] = trigger
+        return response
+
     def error(message: str):
         # htmx подменяет цель ответа: сообщение попадает в блок ошибок раздела, а не в таблицу
         return Response(escape(message), media_type="text/html",
@@ -68,6 +76,8 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
     def parse(form) -> dict:
         data = {}
         for f in fields:
+            if f.kind == "computed":
+                continue
             raw = (form.get(f.name) or "").strip()
             if not raw:
                 if f.required:
@@ -85,6 +95,8 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
                         raise ValueError(raw)
                 elif f.kind == "date":
                     data[f.name] = date.fromisoformat(raw)
+                elif f.kind == "time":
+                    data[f.name] = time.fromisoformat(raw)
                 elif f.kind == "select":
                     data[f.name] = int(raw)
                 else:
@@ -130,7 +142,7 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
         s.add(item)
         if msg := await save(s):
             return error(msg)
-        return await row(request, s, item)
+        return fire(await row(request, s, item))
 
     @router.get("/{item_id:int}")
     async def show(item_id: int, request: Request, s: AsyncSession = Depends(get_session)):
@@ -154,7 +166,7 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
             setattr(item, name, value)
         if msg := await save(s):
             return error(msg)
-        return await row(request, s, item)
+        return fire(await row(request, s, item))
 
     if archivable:
 
@@ -163,7 +175,7 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
             item = await get_or_404(request, s, item_id)
             item.is_active = not item.is_active
             await s.commit()
-            return await row(request, s, item)
+            return fire(await row(request, s, item))
 
     else:
 
@@ -171,6 +183,6 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
         async def delete(item_id: int, request: Request, s: AsyncSession = Depends(get_session)):
             await s.delete(await get_or_404(request, s, item_id))
             await s.commit()
-            return Response("")
+            return fire(Response(""))
 
     return router

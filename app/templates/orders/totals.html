@@ -1,0 +1,7 @@
+<table>
+  <tr><td>Сумма для заказчика</td><td>{{ totals.customer_total|money }}</td></tr>
+  <tr><td>Моя доля с услуг ({{ order.my_share_percent }}%)</td><td>{{ totals.my_services|money }}</td></tr>
+  <tr><td>Моя доля маржи с материалов</td><td>{{ totals.my_materials|money }}</td></tr>
+  <tr><td>Расходы</td><td>−{{ totals.expenses|money }}</td></tr>
+  <tr><th>Чистая прибыль</th><th{% if totals.net_profit < 0 %} style="color: var(--pico-del-color)"{% endif %}>{{ totals.net_profit|money }}</th></tr>
+</table>

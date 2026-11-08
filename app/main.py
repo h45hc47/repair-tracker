@@ -10,6 +10,8 @@ from app.modules.catalog.router import router as catalog_router
 from app.modules.clients.router import router as clients_router
 from app.modules.orders.router import router as orders_router
 from app.modules.orders.sections import router as order_sections_router
+from app.modules.reports.router import router as reports_router
+from app.modules.settings.router import router as settings_router
 
 
 @asynccontextmanager
@@ -24,6 +26,8 @@ app.include_router(catalog_router)
 app.include_router(clients_router)
 app.include_router(orders_router)
 app.include_router(order_sections_router)
+app.include_router(reports_router)
+app.include_router(settings_router)
 
 
 @app.get("/", include_in_schema=False)

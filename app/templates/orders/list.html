@@ -26,7 +26,7 @@
 {% else %}
 <div class="scroll">
   <table>
-    <thead><tr><th>Заказ</th><th>Клиент</th><th>Начат</th><th>Завершён</th><th>Оплачен</th><th>Статус</th></tr></thead>
+    <thead><tr><th>Заказ</th><th>Клиент</th><th>Начат</th><th>Завершён</th><th>Оплачен</th><th>Статус</th><th>Сумма</th><th>Прибыль</th></tr></thead>
     <tbody>
       {% for o in orders %}
       <tr>
@@ -35,7 +35,9 @@
         <td>{{ o.started_at|date_ru }}</td>
         <td>{{ o.completed_at|date_ru }}</td>
         <td>{{ o.paid_at|date_ru }}</td>
-        <td>{% if o.status == 'awaiting_payment' %}<mark>{{ o.status|status_label }}</mark>{% else %}{{ o.status|status_label }}{% endif %}</td>
+        <td>{% if overdue[o.id] %}<mark>Просрочен на {{ overdue[o.id] }} дн.</mark>{% elif o.status == 'awaiting_payment' %}<mark>{{ o.status|status_label }}</mark>{% else %}{{ o.status|status_label }}{% endif %}</td>
+        <td>{{ totals[o.id].customer_total|money }}</td>
+        <td{% if totals[o.id].net_profit < 0 %} style="color: var(--pico-del-color)"{% endif %}>{{ totals[o.id].net_profit|money }}</td>
       </tr>
       {% endfor %}
     </tbody>

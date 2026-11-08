@@ -3,11 +3,15 @@
       hx-on::after-request="if (!event.detail.xhr.getResponseHeader('HX-Retarget')) this.reset()">
   <div class="grid">
     {% for f in fields %}
-    {% if f.kind == 'select' %}
+    {% if f.kind == 'computed' %}
+    {% elif f.kind == 'select' %}
     <select name="{{ f.name }}" aria-label="{{ f.label }}"{% if f.required %} required{% endif %}>
       <option value="">{{ f.label }}</option>
       {% for v, l, active in opts[f.name] if active %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
     </select>
+    {% elif f.kind == 'time' %}
+    <input type="time" name="{{ f.name }}" aria-label="{{ f.label }}" title="{{ f.label }}"
+           onfocus="if (!this.value) this.value = new Date().toLocaleTimeString('sv', {hour: '2-digit', minute: '2-digit'})"{% if f.required %} required{% endif %}>
     {% elif f.kind == 'date' %}
     <input type="date" name="{{ f.name }}" aria-label="{{ f.label }}" title="{{ f.label }}"
            onfocus="if (!this.value) this.value = new Date().toLocaleDateString('sv')"{% if f.required %} required{% endif %}>
