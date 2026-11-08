@@ -9,7 +9,6 @@ COPY --chown=app migrations migrations
 COPY --chown=app app app
 COPY --chown=app scripts/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
-USER app
 ENV DATABASE_URL=sqlite+aiosqlite:////data/app.db
 EXPOSE 8000
 ENTRYPOINT ["/entrypoint.sh"]

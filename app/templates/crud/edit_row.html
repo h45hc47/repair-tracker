@@ -1,0 +1,10 @@
+<tr>
+  {% for f in fields %}{% set v = item|attr(f.name) %}
+  <td><input name="{{ f.name }}" aria-label="{{ f.label }}" value="{% if f.kind == 'money' %}{{ v|money_input }}{% else %}{{ v or '' }}{% endif %}"
+             {% if f.required %}required{% endif %}{% if f.kind == 'money' %} inputmode="decimal"{% endif %}></td>
+  {% endfor %}
+  <td class="actions">
+    <button hx-post="{{ prefix }}/{{ item.id }}" hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">Сохранить</button>
+    <button class="secondary outline" hx-get="{{ prefix }}/{{ item.id }}" hx-target="closest tr" hx-swap="outerHTML">Отмена</button>
+  </td>
+</tr>

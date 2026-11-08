@@ -1,0 +1,13 @@
+<tr{% if archivable and not item.is_active %} class="archived"{% endif %}>
+  {% for f in fields %}{% set v = item|attr(f.name) %}
+  <td>{% if f.kind == 'money' %}{{ v|money }}{% else %}{{ v or '' }}{% endif %}</td>
+  {% endfor %}
+  <td class="actions">
+    <button class="secondary outline" hx-get="{{ prefix }}/{{ item.id }}/edit" hx-target="closest tr" hx-swap="outerHTML">Изменить</button>
+    {% if archivable %}
+    <button class="secondary outline" hx-post="{{ prefix }}/{{ item.id }}/toggle" hx-target="closest tr" hx-swap="outerHTML">{{ 'В архив' if item.is_active else 'Вернуть' }}</button>
+    {% else %}
+    <button class="secondary outline" hx-delete="{{ prefix }}/{{ item.id }}" hx-confirm="Удалить запись?" hx-target="closest tr" hx-swap="outerHTML">Удалить</button>
+    {% endif %}
+  </td>
+</tr>

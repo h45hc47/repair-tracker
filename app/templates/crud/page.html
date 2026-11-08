@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form hx-post="{{ prefix }}" hx-target="#rows" hx-swap="beforeend"
+      hx-on::before-request="document.getElementById('error').textContent=''"
+      hx-on::after-request="if (!event.detail.xhr.getResponseHeader('HX-Retarget')) this.reset()">
+  <div class="grid">
+    {% for f in fields %}
+    <input name="{{ f.name }}" placeholder="{{ f.label }}" aria-label="{{ f.label }}"
+           {% if f.required %}required{% endif %}{% if f.kind == 'money' %} inputmode="decimal"{% endif %}>
+    {% endfor %}
+    <button type="submit">Добавить</button>
+  </div>
+</form>
+<p id="error" role="alert"></p>
+<div class="scroll">
+  <table>
+    <thead><tr>{% for f in fields %}<th>{{ f.label }}</th>{% endfor %}<th></th></tr></thead>
+    <tbody id="rows">{% for item in items %}{% include "crud/row.html" %}{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}
