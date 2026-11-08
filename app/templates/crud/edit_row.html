@@ -1,7 +1,18 @@
 <tr>
   {% for f in fields %}{% set v = item|attr(f.name) %}
-  <td><input name="{{ f.name }}" aria-label="{{ f.label }}" value="{% if f.kind == 'money' %}{{ v|money_input }}{% else %}{{ v or '' }}{% endif %}"
-             {% if f.required %}required{% endif %}{% if f.kind == 'money' %} inputmode="decimal"{% endif %}></td>
+  <td>
+    {% if f.kind == 'select' %}
+    <select name="{{ f.name }}" aria-label="{{ f.label }}"{% if f.required %} required{% endif %}>
+      <option value="">{{ f.label }}</option>
+      {% for ov, l, active in opts[f.name] if active or ov == v %}<option value="{{ ov }}"{% if ov == v %} selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+    {% elif f.kind == 'date' %}
+    <input type="date" name="{{ f.name }}" aria-label="{{ f.label }}" value="{{ v.isoformat() if v else '' }}"{% if f.required %} required{% endif %}>
+    {% else %}
+    <input name="{{ f.name }}" aria-label="{{ f.label }}" value="{% if f.kind == 'money' %}{{ v|money_input }}{% else %}{{ v or '' }}{% endif %}"
+           {% if f.required %}required{% endif %}{% if f.kind == 'money' %} inputmode="decimal"{% endif %}>
+    {% endif %}
+  </td>
   {% endfor %}
   <td class="actions">
     <button hx-post="{{ prefix }}/{{ item.id }}" hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">Сохранить</button>

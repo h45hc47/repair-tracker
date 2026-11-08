@@ -19,9 +19,9 @@ async def test_service_crud_flow(client):
     assert "Диагностика" in (await client.get("/catalog/services")).text
 
     dup = await client.post("/catalog/services", data={"name": "Диагностика", "base_price": "1"})
-    assert dup.headers["HX-Retarget"] == "#error"
+    assert dup.headers["HX-Retarget"].startswith("#error-")
     bad = await client.post("/catalog/services", data={"name": "X", "base_price": "abc"})
-    assert bad.headers["HX-Retarget"] == "#error"
+    assert bad.headers["HX-Retarget"].startswith("#error-")
 
     assert 'class="archived"' in (await client.post("/catalog/services/1/toggle")).text
     upd = await client.post("/catalog/services/1", data={"name": "Диагностика+", "base_price": "2000"})
