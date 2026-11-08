@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/orders">← Все заказы</a></p>
+<h1>{{ order.title }}</h1>
+<p>Статус: <strong>{{ order.status|status_label }}</strong></p>
+<form method="post" action="/orders/{{ order.id }}">
+  {% if error %}<p role="alert" style="color: var(--pico-del-color)">{{ error }}</p>{% endif %}
+  <label>Название
+    <input name="title" value="{{ values['title'] }}" required>
+  </label>
+  <label>Клиент
+    <select name="client_id">
+      <option value="">Клиент не выбран</option>
+      {% for c in clients %}<option value="{{ c.id }}"{% if values['client_id'] == c.id|string %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="grid">
+    <label>Дата начала
+      <input type="date" name="started_at" value="{{ values['started_at'] }}" required>
+    </label>
+    <label>Дата завершения
+      <input type="date" name="completed_at" value="{{ values['completed_at'] }}">
+    </label>
+    <label>Дата оплаты
+      <input type="date" name="paid_at" value="{{ values['paid_at'] }}">
+    </label>
+  </div>
+  <div role="group">
+    <button type="button" class="secondary outline" onclick="this.form.completed_at.value = new Date().toLocaleDateString('sv')">Завершён сегодня</button>
+    <button type="button" class="secondary outline" onclick="this.form.paid_at.value = new Date().toLocaleDateString('sv')">Оплачен сегодня</button>
+  </div>
+  <label>Моя доля, %
+    <input type="number" name="my_share_percent" min="0" max="100" step="1" value="{{ values['my_share_percent'] }}" required>
+  </label>
+  <label>Заметка
+    <textarea name="note" rows="3">{{ values['note'] }}</textarea>
+  </label>
+  <button type="submit">Сохранить</button>
+</form>
+<form method="post" action="/orders/{{ order.id }}/delete" onsubmit="return confirm('Удалить заказ со всеми данными?')">
+  <button type="submit" class="secondary outline">Удалить заказ</button>
+</form>
+{% endblock %}

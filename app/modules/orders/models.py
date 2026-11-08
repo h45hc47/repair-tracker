@@ -38,20 +38,20 @@ class Order(Base):
 
     client = relationship("Client", lazy="raise")
     visits: Mapped[list["Visit"]] = relationship(
-        back_populates="order", cascade="all, delete-orphan", lazy="raise",
+        back_populates="order", cascade="all, delete-orphan", passive_deletes=True, lazy="raise",
         order_by="Visit.visited_at",
     )
     equipment: Mapped[list["OrderEquipment"]] = relationship(
-        back_populates="order", cascade="all, delete-orphan", lazy="raise"
+        back_populates="order", cascade="all, delete-orphan", passive_deletes=True, lazy="raise"
     )
     services: Mapped[list["ServiceItem"]] = relationship(
-        back_populates="order", cascade="all, delete-orphan", lazy="raise"
+        back_populates="order", cascade="all, delete-orphan", passive_deletes=True, lazy="raise"
     )
     materials: Mapped[list["MaterialItem"]] = relationship(
-        back_populates="order", cascade="all, delete-orphan", lazy="raise"
+        back_populates="order", cascade="all, delete-orphan", passive_deletes=True, lazy="raise"
     )
     expenses: Mapped[list["Expense"]] = relationship(
-        back_populates="order", cascade="all, delete-orphan", lazy="raise"
+        back_populates="order", cascade="all, delete-orphan", passive_deletes=True, lazy="raise"
     )
 
     @property
@@ -136,3 +136,10 @@ class Expense(Base):
     note: Mapped[str | None] = mapped_column(Text)
 
     order: Mapped[Order] = relationship(back_populates="expenses", lazy="raise")
+
+
+STATUS_LABELS = {
+    OrderStatus.IN_PROGRESS: "В работе",
+    OrderStatus.AWAITING_PAYMENT: "Ждёт оплаты",
+    OrderStatus.PAID: "Оплачен",
+}

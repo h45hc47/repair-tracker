@@ -8,6 +8,7 @@ from app.core.db import engine
 from app.core.templating import APP_DIR
 from app.modules.catalog.router import router as catalog_router
 from app.modules.clients.router import router as clients_router
+from app.modules.orders.router import router as orders_router
 
 
 @asynccontextmanager
@@ -20,11 +21,12 @@ app = FastAPI(title="Repair Tracker", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.include_router(catalog_router)
 app.include_router(clients_router)
+app.include_router(orders_router)
 
 
 @app.get("/", include_in_schema=False)
 async def index():
-    return RedirectResponse("/catalog/services")  # временно, пока нет страницы заказов
+    return RedirectResponse("/orders")
 
 
 @app.get("/health")
