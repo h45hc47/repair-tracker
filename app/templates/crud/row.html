@@ -1,6 +1,6 @@
 <tr{% if archivable and not item.is_active %} class="archived"{% endif %}>
   {% for f in fields %}{% set v = item|attr(f.name) %}
-  <td>{% if f.kind == 'money' %}{{ v|money }}{% elif f.kind == 'date' %}{{ v|date_ru }}{% elif f.kind == 'select' %}{{ labels[f.name].get(v, '') }}{% else %}{{ v or '' }}{% endif %}</td>
+  <td>{% if f.kind == 'money' %}{{ v|money }}{% elif f.kind == 'date' %}{{ v|date_ru }}{% elif f.kind == 'select' %}{{ (item|attr(f.display)) if f.display else labels[f.name].get(v, '') }}{% else %}{{ v or '' }}{% endif %}</td>
   {% endfor %}
   <td class="actions">
     <button class="secondary outline" hx-get="{{ prefix }}/{{ item.id }}/edit" hx-target="closest tr" hx-swap="outerHTML">Изменить</button>

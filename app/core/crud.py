@@ -1,6 +1,8 @@
 """Универсальный CRUD-роутер для простых справочников и вложенных разделов (HTMX, правка в строке).
 
 Модуль описывает только модель и поля. Модели с is_active архивируются, остальные удаляются.
+Хук prepare(request, s, data, item) правит разобранные данные перед сохранением (подстановки из
+каталога, проверки связей); item=None при создании. ValueError показывается как ошибка формы.
 parent="order_id": раздел вложен в родителя (prefix содержит {order_id:int}) и показывает
 только его записи; страница раздела отдаётся фрагментом, который подгружается в карточку.
 """
@@ -20,27 +22,35 @@ from app.core.db import get_session
 from app.core.money import parse_money
 from app.core.templating import templates
 
-Options = Callable[[AsyncSession], Awaitable[list[tuple[int, str, bool]]]]  # (id, подпись, активен)
+Options = Callable[[AsyncSession, Request], Awaitable[list[tuple[int, str, bool]]]]  # (id, подпись, активен)
+Prepare = Callable[[Request, AsyncSession, dict, object | None], Awaitable[None]]
+
+MAX_MONEY = 10**13  # копейки; больше SQLite-INTEGER не нужен и ломает запись
+MAX_INT = 10**6
 
 
 @dataclass(frozen=True)
 class Field:
     name: str
     label: str
-    kind: str = "text"  # "text" | "money" | "date" | "select"
+    kind: str = "text"  # "text" | "money" | "int" | "date" | "select"
     required: bool = True
     options: Options | None = None  # для kind="select"
+    min_value: int = 1  # для kind="int"
+    initial: str = ""  # значение поля в форме добавления
+    placeholder: str | None = None  # подсказка вместо названия поля
+    display: str | None = None  # для select: показывать в таблице этот атрибут записи
 
 
 def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], order_by: list,
-                     parent: str | None = None):
+                     parent: str | None = None, prepare: Prepare | None = None):
     router = APIRouter(prefix=prefix, tags=[title])
     archivable = hasattr(model, "is_active")
     key = re.sub(r"\W+", "-", prefix).strip("-")  # уникальный суффикс для id элементов
     page_template = "crud/embedded.html" if parent else "crud/page.html"
 
     async def ctx(request: Request, s: AsyncSession, **extra):
-        opts = {f.name: await f.options(s) for f in fields if f.kind == "select"}
+        opts = {f.name: await f.options(s, request) for f in fields if f.kind == "select"}
         labels = {name: {v: label for v, label, _ in o} for name, o in opts.items()}
         real_prefix = re.sub(r"\{(\w+)(:\w+)?\}", lambda m: str(request.path_params[m[1]]), prefix)
         return {"request": request, "title": title, "fields": fields, "key": key,
@@ -67,6 +77,12 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
             try:
                 if f.kind == "money":
                     data[f.name] = parse_money(raw)
+                    if data[f.name] > MAX_MONEY:
+                        raise ValueError(raw)
+                elif f.kind == "int":
+                    data[f.name] = int(raw)
+                    if not f.min_value <= data[f.name] <= MAX_INT:
+                        raise ValueError(raw)
                 elif f.kind == "date":
                     data[f.name] = date.fromisoformat(raw)
                 elif f.kind == "select":
@@ -74,7 +90,8 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
                 else:
                     data[f.name] = raw
             except ValueError:
-                hint = " например 1500 или 1500,50" if f.kind == "money" else ""
+                hint = {"money": " например 1500 или 1500,50",
+                        "int": f" нужно целое число от {f.min_value}"}.get(f.kind, "")
                 raise ValueError(f"Поле «{f.label}»: неверное значение{hint}") from None
         return data
 
@@ -103,6 +120,8 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
     async def create(request: Request, s: AsyncSession = Depends(get_session)):
         try:
             data = parse(await request.form())
+            if prepare:
+                await prepare(request, s, data, None)
         except ValueError as e:
             return error(str(e))
         if parent:
@@ -126,10 +145,13 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
     async def update(item_id: int, request: Request, s: AsyncSession = Depends(get_session)):
         item = await get_or_404(request, s, item_id)
         try:
-            for name, value in parse(await request.form()).items():
-                setattr(item, name, value)
+            data = parse(await request.form())
+            if prepare:
+                await prepare(request, s, data, item)
         except ValueError as e:
             return error(str(e))
+        for name, value in data.items():
+            setattr(item, name, value)
         if msg := await save(s):
             return error(msg)
         return await row(request, s, item)

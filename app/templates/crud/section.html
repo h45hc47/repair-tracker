@@ -12,8 +12,8 @@
     <input type="date" name="{{ f.name }}" aria-label="{{ f.label }}" title="{{ f.label }}"
            onfocus="if (!this.value) this.value = new Date().toLocaleDateString('sv')"{% if f.required %} required{% endif %}>
     {% else %}
-    <input name="{{ f.name }}" placeholder="{{ f.label }}" aria-label="{{ f.label }}"
-           {% if f.required %}required{% endif %}{% if f.kind == 'money' %} inputmode="decimal"{% endif %}>
+    <input name="{{ f.name }}" placeholder="{{ f.placeholder or f.label }}" aria-label="{{ f.label }}" value="{{ f.initial }}"
+           {% if f.required %}required{% endif %}{% if f.kind == 'money' %} inputmode="decimal"{% endif %}{% if f.kind == 'int' %} type="number" min="{{ f.min_value }}" step="1" title="{{ f.label }}"{% endif %}>
     {% endif %}
     {% endfor %}
     <button type="submit">Добавить</button>
