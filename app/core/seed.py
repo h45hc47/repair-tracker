@@ -11,6 +11,7 @@ from app.core.db import SessionFactory
 from app.modules.catalog.models import EquipmentModel, Service
 from app.modules.clients.models import Client
 from app.modules.orders.models import (
+    EXPENSE_CATEGORIES,
     Expense,
     MaterialItem,
     Order,
@@ -28,7 +29,6 @@ SERVICES = [("Диагностика", 150000), ("Замена тэна", 400000
             ("Выезд в выходной", 200000)]
 MATERIALS = [("Тэн 3 кВт", 90000, 60000), ("Термостат", 70000, 45000),
              ("Уплотнитель двери", 50000, 30000), ("Плата управления", 400000, 310000)]
-CATEGORIES = ["транспорт", "парковка", "инструмент", "прочее"]
 
 
 async def seed(s: AsyncSession, count: int = 28, rng_seed: int = 42) -> int:
@@ -75,7 +75,7 @@ async def seed(s: AsyncSession, count: int = 28, rng_seed: int = 42) -> int:
             s.add(MaterialItem(order_id=order.id, name=name, quantity=rng.randint(1, 2),
                                customer_price=customer, purchase_price=purchase))
         for _ in range(rng.randint(0, 2)):
-            s.add(Expense(order_id=order.id, category=rng.choice(CATEGORIES),
+            s.add(Expense(order_id=order.id, category=rng.choice(EXPENSE_CATEGORIES),
                           amount=rng.randint(10, 80) * 1000, spent_at=started))
         for day in range(rng.randint(1, 2)):
             arrive = rng.randint(8, 14)

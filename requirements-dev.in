@@ -1,0 +1,6 @@
+# Всё из requirements.in плюс инструменты разработки. Точные версии в requirements-dev.txt.
+-r requirements.in
+pytest
+pytest-asyncio
+httpx
+ruff

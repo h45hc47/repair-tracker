@@ -5,7 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.crud import Field, make_crud_router
 from app.modules.catalog.models import Service
 from app.modules.catalog.options import equipment_options, service_options
-from app.modules.orders.models import Expense, MaterialItem, OrderEquipment, ServiceItem, Visit
+from app.modules.orders.models import (
+    EXPENSE_CATEGORIES,
+    Expense,
+    MaterialItem,
+    OrderEquipment,
+    ServiceItem,
+    Visit,
+)
 from app.modules.orders.options import order_equipment_options
 
 TOTALS = "totals-changed"  # событие HTMX: панель итогов в карточке заказа перечитывается
@@ -82,7 +89,7 @@ materials = make_crud_router(
 expenses = make_crud_router(
     prefix="/orders/{order_id:int}/expenses", title="Расходы", model=Expense, parent="order_id",
     order_by=[Expense.spent_at, Expense.id], trigger=TOTALS,
-    fields=[Field("category", "Категория", placeholder="Категория (транспорт, парковка…)"),
+    fields=[Field("category", "Категория", "choice", choices=EXPENSE_CATEGORIES),
             Field("amount", "Сумма", "money"),
             Field("spent_at", "Дата", "date", required=False),
             Field("note", "Заметка", required=False)],

@@ -60,7 +60,7 @@ async def test_reports(client):
                                                   "order_equipment_id": "1"})
     await client.post("/orders/1/materials", data={
         "name": "Тэн", "quantity": "2", "customer_price": "1000", "purchase_price": "800"})
-    await client.post("/orders/1/expenses", data={"category": "транспорт", "amount": "350"})
+    await client.post("/orders/1/expenses", data={"category": "Транспорт", "amount": "350"})
     await client.post("/orders/1", data={"title": "Оплаченный", "started_at": iso(20), "client_id": "1",
                                          "my_share_percent": "50", "completed_at": iso(7),
                                          "paid_at": iso(0)})  # прибыль 1350, оплата за 7 дней
@@ -73,7 +73,7 @@ async def test_reports(client):
     assert f"1{NB}350,00" in r  # прибыль по оплаченным и по текущему месяцу
     assert f"1{NB}500,00" in r  # ждёт оплаты
     assert "7.0 дн." in r
-    assert "Кафе «Север»" in r and "транспорт" in r and "Закупка материалов" in r
+    assert "Кафе «Север»" in r and "Транспорт" in r and "Закупка материалов" in r
     assert "Unox XEVC" in r and f"3{NB}000,00 · 1 зак., 1 ед." in r  # выручка по привязанным услугам
     assert f"Без привязки: 1{NB}500,00" in r  # услуга второго заказа к оборудованию не привязана
     assert 'id="chart-data"' in r and '"labels"' in r  # данные для Chart.js

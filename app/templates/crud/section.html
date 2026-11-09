@@ -9,6 +9,11 @@
       <option value="">{{ f.label }}</option>
       {% for v, l, active in opts[f.name] if active %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
     </select>
+    {% elif f.kind == 'choice' %}
+    <select name="{{ f.name }}" aria-label="{{ f.label }}"{% if f.required %} required{% endif %}>
+      <option value="">{{ f.label }}</option>
+      {% for c in f.choices %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+    </select>
     {% elif f.kind == 'time' %}
     <input type="time" name="{{ f.name }}" aria-label="{{ f.label }}" title="{{ f.label }}"
            onfocus="if (!this.value) this.value = new Date().toLocaleTimeString('sv', {hour: '2-digit', minute: '2-digit'})"{% if f.required %} required{% endif %}>

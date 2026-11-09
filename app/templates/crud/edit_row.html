@@ -7,6 +7,11 @@
       <option value="">{{ f.label }}</option>
       {% for ov, l, active in opts[f.name] if active or ov == v %}<option value="{{ ov }}"{% if ov == v %} selected{% endif %}>{{ l }}</option>{% endfor %}
     </select>
+    {% elif f.kind == 'choice' %}
+    <select name="{{ f.name }}" aria-label="{{ f.label }}"{% if f.required %} required{% endif %}>
+      <option value="">{{ f.label }}</option>
+      {% for c in f.choices %}<option value="{{ c }}"{% if c == v %} selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
     {% elif f.kind == 'time' %}
     <input type="time" name="{{ f.name }}" aria-label="{{ f.label }}" value="{{ v.strftime('%H:%M') if v else '' }}"{% if f.required %} required{% endif %}>
     {% elif f.kind == 'date' %}

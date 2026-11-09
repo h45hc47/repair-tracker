@@ -33,9 +33,10 @@ MAX_INT = 10**6
 class Field:
     name: str
     label: str
-    kind: str = "text"  # "text" | "money" | "int" | "date" | "time" | "select" | "computed"
+    kind: str = "text"  # "text" | "money" | "int" | "date" | "time" | "select" | "choice" | "computed"
     required: bool = True
     options: Options | None = None  # для kind="select"
+    choices: tuple[str, ...] = ()  # для kind="choice": допустимые значения
     min_value: int = 1  # для kind="int"
     initial: str = ""  # значение поля в форме добавления
     placeholder: str | None = None  # подсказка вместо названия поля
@@ -99,11 +100,16 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
                     data[f.name] = time.fromisoformat(raw)
                 elif f.kind == "select":
                     data[f.name] = int(raw)
+                elif f.kind == "choice":
+                    if raw not in f.choices:
+                        raise ValueError(raw)
+                    data[f.name] = raw
                 else:
                     data[f.name] = raw
             except ValueError:
                 hint = {"money": " например 1500 или 1500,50",
-                        "int": f" нужно целое число от {f.min_value}"}.get(f.kind, "")
+                        "int": f" нужно целое число от {f.min_value}",
+                        "choice": " выберите значение из списка"}.get(f.kind, "")
                 raise ValueError(f"Поле «{f.label}»: неверное значение{hint}") from None
         return data
 

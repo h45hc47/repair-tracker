@@ -131,12 +131,12 @@ async def test_materials_and_expenses(client):
     assert (await client.get("/orders/2/materials/1")).status_code == 404
 
     r = await client.post("/orders/1/expenses", data={
-        "category": "транспорт", "amount": "350", "spent_at": "2026-11-02"})
-    assert "транспорт" in r.text and "02.11.2026" in r.text
-    r = await client.post("/orders/1/expenses", data={"category": "парковка", "amount": "100"})
-    assert "парковка" in r.text  # дата необязательна
-    assert (await client.post("/orders/1/expenses", data={"category": "х", "amount": "-1"})).headers["HX-Retarget"]
-    assert "<td>парковка</td>" not in (await client.get("/orders/2/expenses")).text
+        "category": "Транспорт", "amount": "350", "spent_at": "2026-11-02"})
+    assert "Транспорт" in r.text and "02.11.2026" in r.text
+    r = await client.post("/orders/1/expenses", data={"category": "Парковка", "amount": "100"})
+    assert "Парковка" in r.text  # дата необязательна
+    assert (await client.post("/orders/1/expenses", data={"category": "Прочее", "amount": "-1"})).headers["HX-Retarget"]
+    assert "<td>Парковка</td>" not in (await client.get("/orders/2/expenses")).text
 
     assert (await client.delete("/orders/1/expenses/1")).text == ""
     assert (await client.post("/orders/1/delete")).status_code == 303
@@ -173,7 +173,7 @@ async def test_order_totals(client):
     r = await client.post("/orders/1/materials", data={
         "name": "Тэн", "quantity": "2", "customer_price": "1000", "purchase_price": "800"})
     assert r.headers["HX-Trigger"] == "totals-changed" and "400,00" in r.text  # маржа строки
-    r = await client.post("/orders/1/expenses", data={"category": "транспорт", "amount": "350"})
+    r = await client.post("/orders/1/expenses", data={"category": "Транспорт", "amount": "350"})
     assert r.headers["HX-Trigger"] == "totals-changed"
 
     # заказчик 3000+2000, моя доля: услуги 1500 + маржа 200, расходы 350, прибыль 1350
@@ -183,7 +183,7 @@ async def test_order_totals(client):
     assert f"1{NB}350,00" in (await client.get("/orders/1")).text  # панель есть сразу в карточке
     assert f"1{NB}350,00" in (await client.get("/orders")).text  # и колонка прибыли в списке
 
-    await client.post("/orders/1/expenses", data={"category": "инструмент", "amount": "5000"})
+    await client.post("/orders/1/expenses", data={"category": "Инструмент", "amount": "5000"})
     assert f"-3{NB}650,00" in (await client.get("/orders/1/totals")).text
     assert (await client.delete("/orders/1/expenses/2")).headers["HX-Trigger"] == "totals-changed"
     assert f"1{NB}350,00" in (await client.get("/orders/1/totals")).text
@@ -197,6 +197,6 @@ async def test_order_totals(client):
 async def test_totals_isolated_between_orders(client):
     await client.post("/orders", data=BASE)
     await client.post("/orders", data=BASE | {"title": "Второй"})
-    await client.post("/orders/1/expenses", data={"category": "х", "amount": "100"})
+    await client.post("/orders/1/expenses", data={"category": "Прочее", "amount": "100"})
     assert "-100,00" in (await client.get("/orders/1/totals")).text
     assert "-100,00" not in (await client.get("/orders/2/totals")).text

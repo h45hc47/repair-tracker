@@ -1,0 +1,10 @@
+# Прямые зависимости приложения. Точные версии (с транзитивными) лежат в requirements.txt.
+fastapi
+uvicorn[standard]
+sqlalchemy[asyncio]
+aiosqlite
+alembic
+pydantic-settings
+jinja2
+python-multipart
+tzdata

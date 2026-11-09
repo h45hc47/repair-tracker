@@ -20,6 +20,10 @@ from app.core.db import Base
 # lazy="raise": связи нужно грузить явно (selectinload), иначе async падает неожиданно.
 
 
+# Фиксированный список категорий расходов; чтобы добавить новую, достаточно дописать её сюда.
+EXPENSE_CATEGORIES = ("Транспорт", "Парковка", "Инструмент", "Прочее")
+
+
 class OrderStatus(StrEnum):
     IN_PROGRESS = "in_progress"
     AWAITING_PAYMENT = "awaiting_payment"
