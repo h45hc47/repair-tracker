@@ -1,7 +1,7 @@
-<table>
-  <tr><td>Сумма для заказчика</td><td>{{ totals.customer_total|money }}</td></tr>
-  <tr><td>Моя доля с услуг ({{ order.my_share_percent }}%)</td><td>{{ totals.my_services|money }}</td></tr>
-  <tr><td>Моя доля маржи с материалов</td><td>{{ totals.my_materials|money }}</td></tr>
-  <tr><td>Расходы</td><td>−{{ totals.expenses|money }}</td></tr>
-  <tr><th>Чистая прибыль</th><th{% if totals.net_profit < 0 %} style="color: var(--pico-del-color)"{% endif %}>{{ totals.net_profit|money }}</th></tr>
-</table>
+<dl class="kv">
+  <div><dt>Сумма для заказчика</dt><dd class="n">{{ totals.customer_total|money }}</dd></div>
+  <div><dt>Моя доля с услуг ({{ order.my_share_percent }}%)</dt><dd class="n">{{ totals.my_services|money }}</dd></div>
+  <div><dt>Моя доля маржи с материалов</dt><dd class="n">{{ totals.my_materials|money }}</dd></div>
+  <div><dt>Расходы</dt><dd class="n neg">−{{ totals.expenses|money }}</dd></div>
+  <div class="total"><dt>Чистая прибыль</dt><dd class="n {{ 'neg' if totals.net_profit < 0 else 'pos' }}">{{ totals.net_profit|money }}</dd></div>
+</dl>

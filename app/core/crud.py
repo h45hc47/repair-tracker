@@ -57,6 +57,7 @@ def make_crud_router(*, prefix: str, title: str, model, fields: list[Field], ord
         labels = {name: {v: label for v, label, _ in o} for name, o in opts.items()}
         real_prefix = re.sub(r"\{(\w+)(:\w+)?\}", lambda m: str(request.path_params[m[1]]), prefix)
         return {"request": request, "title": title, "fields": fields, "key": key,
+                "embedded": parent is not None,
                 "prefix": real_prefix, "archivable": archivable, "opts": opts,
                 "labels": labels, **extra}
 

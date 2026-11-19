@@ -3,37 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title }} · Заказы</title>
-  <link rel="stylesheet" href="/static/vendor/pico.min.css">
+  <title>{{ title }} · Repair Tracker</title>
+  <script>
+    // тема и состояние меню применяются до отрисовки, чтобы страница не мигала
+    (function () {
+      try {
+        var d = document.documentElement, t = localStorage.getItem('theme');
+        d.dataset.theme = (t === 'light' || t === 'dark') ? t : 'auto';
+        if (localStorage.getItem('nav') === 'collapsed') d.dataset.nav = 'collapsed';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/app.css">
   <script src="/static/vendor/htmx.min.js"></script>
-  <style>
-    nav a[aria-current] { font-weight: 700; }
-    tr.archived td:not(.actions) { opacity: .5; }
-    table input { margin: 0; }
-    td.actions { white-space: nowrap; text-align: right; }
-    td.actions button { width: auto; margin: 0 0 0 .25rem; padding: .25rem .6rem; }
-    [id^="error-"] { color: var(--pico-del-color); min-height: 1.5rem; }
-    .scroll { overflow-x: auto; }
-    .chart { position: relative; }
-    .bar-row { display: grid; grid-template-columns: minmax(6rem, 12rem) 1fr minmax(6rem, auto); gap: .75rem; align-items: center; margin-bottom: .35rem; }
-    .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bar-track { background: var(--pico-muted-border-color); border-radius: .25rem; height: .9rem; overflow: hidden; }
-    .bar { display: block; height: 100%; background: var(--pico-primary); }
-    .bar.negative { background: var(--pico-del-color); }
-    .bar-value { text-align: right; white-space: nowrap; }
-  </style>
+  <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <header class="container">
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Основное меню">
+    <div class="brand"><span class="logo"></span><span class="nav-label">Repair Tracker</span></div>
     <nav>
-      <ul><li><strong>Заказы</strong></li></ul>
-      <ul>
-        {% for href, label in nav %}
-        <li><a href="{{ href }}"{% if request.url.path.startswith(href) %} aria-current="page"{% endif %}>{{ label }}</a></li>
-        {% endfor %}
-      </ul>
+      {% for group, items in nav %}
+      <div class="nav-group nav-label">{{ group }}</div>
+      {% for href, label, ic in items %}
+      <a class="nav-link{% if request.url.path.startswith(href) %} on{% endif %}" href="{{ href }}" title="{{ label }}"{% if request.url.path.startswith(href) %} aria-current="page"{% endif %}>{{ icon(ic) }}<span class="nav-label">{{ label }}</span></a>
+      {% endfor %}
+      {% endfor %}
     </nav>
-  </header>
-  <main class="container">{% block content %}{% endblock %}</main>
+    <div class="sidebar-foot">
+      <button type="button" class="nav-link collapse" data-nav-collapse aria-label="Свернуть или развернуть меню" title="Свернуть или развернуть меню">{{ icon('chevron') }}<span class="nav-label">Свернуть меню</span></button>
+    </div>
+  </aside>
+  <div class="backdrop" data-nav-close></div>
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn menu-btn" data-nav-open aria-label="Открыть меню">{{ icon('menu') }}</button>
+      <div class="crumb">{% block crumb %}{% set group = nav_group(request.url.path) %}{% if group %}<span class="muted crumb-group">{{ group }} /</span>{% endif %}<strong>{{ title }}</strong>{% endblock %}</div>
+      <div class="spacer"></div>
+      {% block actions %}{% endblock %}
+    </header>
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
 </body>
 </html>

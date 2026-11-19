@@ -12,54 +12,58 @@
 {% endfor %}
 </div>
 {% endmacro %}
-<h1>Отчёты</h1>
-<div class="grid">
-  <article><small>Прибыль по оплаченным</small><h3>{{ r.profit_paid|money }}</h3><small>заказов: {{ r.paid_count }}</small></article>
-  <article><small>Ждёт оплаты</small><h3>{{ r.awaiting_total|money }}</h3><small>заказов: {{ r.awaiting_count }}, сумма для заказчика</small></article>
-  <article><small>Срок оплаты</small><h3>{% if r.avg_pay_days is not none %}{{ r.avg_pay_days }} дн.{% else %}—{% endif %}</h3><small>{% if r.max_pay_days is not none %}в среднем, максимум {{ r.max_pay_days }} дн.{% else %}нет оплаченных заказов{% endif %}</small></article>
+<div class="stats">
+  <div class="panel stat"><div class="muted">Прибыль по оплаченным</div><div class="value">{{ r.profit_paid|money }}</div><div class="sub">заказов: {{ r.paid_count }}</div></div>
+  <div class="panel stat"><div class="muted">Ждёт оплаты</div><div class="value">{{ r.awaiting_total|money }}</div><div class="sub">заказов: {{ r.awaiting_count }}, сумма для заказчика</div></div>
+  <div class="panel stat"><div class="muted">Срок оплаты</div><div class="value">{% if r.avg_pay_days is not none %}{{ r.avg_pay_days|ru_num }} дн.{% else %}—{% endif %}</div><div class="sub">{% if r.max_pay_days is not none %}в среднем, максимум {{ r.max_pay_days }} дн.{% else %}нет оплаченных заказов{% endif %}</div></div>
 </div>
 
-<h2>Прибыль по месяцам</h2>
-<p><small>По дате оплаты, последние 12 месяцев.</small></p>
-{{ chart("income", r.income) }}
+<section class="panel">
+  <div class="panel-head"><h2>Прибыль по месяцам</h2><span class="muted">по дате оплаты, 12 месяцев</span></div>
+  <div class="chart-body">{{ chart("income", r.income) }}</div>
+</section>
 
-<div class="grid">
-  <section>
-    <h2>Структура затрат</h2>
-    <p><small>Закупка материалов и расходы по всем заказам.</small></p>
-    {{ chart("costs", r.costs) }}
+<div class="cols2">
+  <section class="panel">
+    <div class="panel-head"><h2>Структура затрат</h2></div>
+    <div class="chart-body"><p class="muted" style="margin-bottom:8px">Закупка материалов и расходы по всем заказам.</p>{{ chart("costs", r.costs) }}</div>
   </section>
-  <section>
-    <h2>Топ клиентов</h2>
-    <p><small>Прибыль по оплаченным заказам.</small></p>
-    {{ chart("clients", r.clients) }}
+  <section class="panel">
+    <div class="panel-head"><h2>Топ клиентов</h2></div>
+    <div class="chart-body"><p class="muted" style="margin-bottom:8px">Прибыль по оплаченным заказам.</p>{{ chart("clients", r.clients) }}</div>
   </section>
 </div>
 
-<h2>Выручка по моделям оборудования</h2>
-<p><small>Услуги, привязанные к единице оборудования в заказе (все заказы).{% if r.unlinked_services %} Без привязки: {{ r.unlinked_services|money }}.{% endif %}</small></p>
-{{ chart("models", r.models) }}
+<section class="panel">
+  <div class="panel-head"><h2>Выручка по моделям оборудования</h2></div>
+  <div class="chart-body">
+    <p class="muted" style="margin-bottom:8px">Услуги, привязанные к единице оборудования в заказе (все заказы).{% if r.unlinked_services %} Без привязки: {{ r.unlinked_services|money }}.{% endif %}</p>
+    {{ chart("models", r.models) }}
+  </div>
+</section>
 
-<h2>Просроченные оплаты</h2>
-{% if not r.overdue %}
-<p>Просроченных заказов нет.</p>
-{% else %}
-<div class="scroll">
-  <table>
-    <thead><tr><th>Заказ</th><th>Клиент</th><th>Сумма</th><th>Просрочка</th></tr></thead>
-    <tbody>
-      {% for x in r.overdue %}
-      <tr>
-        <td><a href="/orders/{{ x.order.id }}">{{ x.order.title }}</a></td>
-        <td>{{ x.client }}</td>
-        <td>{{ x.customer_total|money }}</td>
-        <td><mark>{{ x.days }} дн.</mark></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% endif %}
+<section class="panel">
+  <div class="panel-head"><h2>Просроченные оплаты</h2></div>
+  {% if not r.overdue %}
+  <p class="muted pad">Просроченных заказов нет.</p>
+  {% else %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Заказ</th><th>Клиент</th><th class="n">Сумма</th><th>Просрочка</th></tr></thead>
+      <tbody>
+        {% for x in r.overdue %}
+        <tr>
+          <td><a href="/orders/{{ x.order.id }}">{{ x.order.title }}</a></td>
+          <td>{{ x.client }}</td>
+          <td class="n">{{ x.customer_total|money }}</td>
+          <td><span class="badge red">{{ x.days }} дн.</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
 <script type="application/json" id="chart-data">{{ r.charts|tojson }}</script>
 <script src="/static/vendor/chart.umd.min.js"></script>
 <script>
@@ -68,10 +72,11 @@
     if (!window.Chart) return;
     const data = JSON.parse(document.getElementById('chart-data').textContent);
     const css = getComputedStyle(document.documentElement);
-    const primary = css.getPropertyValue('--pico-primary').trim() || '#1095c1';
-    const danger = css.getPropertyValue('--pico-del-color').trim() || '#c62828';
-    const palette = ['#1095c1', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#14b8a6', '#64748b', '#ec4899'];
-    Chart.defaults.color = getComputedStyle(document.body).color;
+    const primary = css.getPropertyValue('--c1').trim();
+    const danger = css.getPropertyValue('--red').trim();
+    const palette = [1, 2, 3, 4, 5, 6, 7, 8].map(n => css.getPropertyValue('--c' + n).trim());
+    Chart.defaults.color = css.getPropertyValue('--muted').trim();
+    Chart.defaults.borderColor = css.getPropertyValue('--border').trim();
     Chart.defaults.font.family = 'inherit';
 
     function draw(key, type, horizontal) {

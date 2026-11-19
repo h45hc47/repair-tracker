@@ -1,17 +1,31 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Настройки</h1>
-<form method="post" action="/settings">
-  {% if error %}<p role="alert" style="color: var(--pico-del-color)">{{ error }}</p>{% endif %}
-  {% if saved %}<p><ins>Сохранено</ins></p>{% endif %}
-  <label>Моя доля по умолчанию, %
-    <input type="number" name="default_share_percent" min="0" max="100" step="1" value="{{ values['default_share_percent'] }}" required>
-    <small>Копируется в новые заказы. Уже созданные заказы не меняются.</small>
-  </label>
-  <label>Срок оплаты, дней
-    <input type="number" name="payment_due_days" min="0" max="3650" step="1" value="{{ values['payment_due_days'] }}" required>
-    <small>Завершённый заказ без оплаты считается просроченным, когда с даты завершения прошло больше дней.</small>
-  </label>
-  <button type="submit">Сохранить</button>
-</form>
+{% if saved %}<p class="alert ok" role="status">Сохранено</p>{% endif %}
+{% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+<section class="panel" style="max-width:640px">
+  <div class="panel-head"><h2>Оформление</h2></div>
+  <div class="pad">
+    <fieldset class="choices">
+      <legend class="muted" style="margin-bottom:8px">Тема</legend>
+      <label class="choice"><input type="radio" name="theme" value="auto"> Как в системе</label>
+      <label class="choice"><input type="radio" name="theme" value="light"> Светлая</label>
+      <label class="choice"><input type="radio" name="theme" value="dark"> Тёмная</label>
+    </fieldset>
+    <p class="muted" style="margin-top:8px">Применяется сразу и хранится в этом браузере, поэтому на телефоне и на компьютере тема может быть разной.</p>
+  </div>
+</section>
+<section class="panel" style="max-width:640px">
+  <div class="panel-head"><h2>Заказы и оплата</h2></div>
+  <form method="post" action="/settings" class="pad">
+    <div class="fields">
+      <label class="field wide"><span>Моя доля по умолчанию, %</span>
+        <input type="number" name="default_share_percent" min="0" max="100" step="1" value="{{ values['default_share_percent'] }}" required>
+        <small class="muted">Копируется в новые заказы. Уже созданные заказы не меняются.</small></label>
+      <label class="field wide"><span>Срок оплаты, дней</span>
+        <input type="number" name="payment_due_days" min="0" max="3650" step="1" value="{{ values['payment_due_days'] }}" required>
+        <small class="muted">Завершённый заказ без оплаты считается просроченным, когда с даты завершения прошло больше дней.</small></label>
+    </div>
+    <p style="margin-top:12px"><button type="submit" class="btn primary">Сохранить</button></p>
+  </form>
+</section>
 {% endblock %}

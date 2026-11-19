@@ -23,7 +23,7 @@
   </td>
   {% endfor %}
   <td class="actions">
-    <button hx-post="{{ prefix }}/{{ item.id }}" hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">Сохранить</button>
-    <button class="secondary outline" hx-get="{{ prefix }}/{{ item.id }}" hx-target="closest tr" hx-swap="outerHTML">Отмена</button>
+    <button class="btn sm primary" hx-post="{{ prefix }}/{{ item.id }}" hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">Сохранить</button>
+    <button class="btn sm ghost" hx-get="{{ prefix }}/{{ item.id }}" hx-target="closest tr" hx-swap="outerHTML">Отмена</button>
   </td>
 </tr>

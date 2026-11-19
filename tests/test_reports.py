@@ -33,7 +33,7 @@ async def test_overdue(client):
     await client.post("/orders/2", data=base | {"title": "Свежий", "completed_at": iso(3)})
 
     assert "Просрочен на 6 дн." in (await client.get("/orders")).text  # 20 - 14
-    assert "оплата просрочена на 6 дн." in (await client.get("/orders/1")).text
+    assert "Просрочен на 6 дн." in (await client.get("/orders/1")).text  # плашка в шапке карточки
     assert "просрочена" not in (await client.get("/orders/2")).text
     late = (await client.get("/orders?status=overdue")).text
     assert "Старый" in late and "Свежий" not in late and "Идёт ремонт" not in late
@@ -72,7 +72,7 @@ async def test_reports(client):
     r = (await client.get("/reports")).text
     assert f"1{NB}350,00" in r  # прибыль по оплаченным и по текущему месяцу
     assert f"1{NB}500,00" in r  # ждёт оплаты
-    assert "7.0 дн." in r
+    assert "7,0 дн." in r
     assert "Кафе «Север»" in r and "Транспорт" in r and "Закупка материалов" in r
     assert "Unox XEVC" in r and f"3{NB}000,00 · 1 зак., 1 ед." in r  # выручка по привязанным услугам
     assert f"Без привязки: 1{NB}500,00" in r  # услуга второго заказа к оборудованию не привязана

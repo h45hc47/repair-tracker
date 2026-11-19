@@ -1,53 +1,78 @@
 {% extends "base.html" %}
+{% block actions %}
+<form class="search" method="get" action="/orders" role="search">
+  {% if current %}<input type="hidden" name="status" value="{{ current }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="Поиск по заказам" aria-label="Поиск по заказам">
+</form>
+<button type="button" class="btn primary" data-toggle="#new-order">+ Новый заказ</button>
+{% endblock %}
 {% block content %}
-<h1>Заказы</h1>
-<details{% if error %} open{% endif %}>
-  <summary role="button">Новый заказ</summary>
-  <form method="post" action="/orders">
-    {% if error %}<p role="alert" style="color: var(--pico-del-color)">{{ error }}</p>{% endif %}
-    <div class="grid">
+<section class="panel" id="new-order"{% if not error %} hidden{% endif %}>
+  <div class="panel-head"><h2>Новый заказ</h2></div>
+  <form method="post" action="/orders" class="add-form" style="border:0">
+    {% if error %}<p class="alert error" role="alert" style="margin-bottom:12px">{{ error }}</p>{% endif %}
+    <div class="fields">
       <input name="title" placeholder="Что чиним" aria-label="Название заказа" value="{{ values['title'] }}" required>
       <select name="client_id" aria-label="Клиент">
         <option value="">Клиент не выбран</option>
         {% for c in clients %}<option value="{{ c.id }}"{% if values['client_id'] == c.id|string %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
       </select>
       <input type="date" name="started_at" aria-label="Дата начала" value="{{ values['started_at'] }}" data-today required>
-      <button type="submit">Создать</button>
+      <button type="submit" class="btn primary">Создать</button>
     </div>
   </form>
-</details>
-<div role="group">
-  {% for key, label in tabs %}
-  <a role="button" href="/orders{{ '?status=' ~ key if key else '' }}"{% if current != key %} class="secondary outline"{% endif %}>{{ label }}</a>
+</section>
+
+<form class="search search-inline" method="get" action="/orders" role="search">
+  {% if current %}<input type="hidden" name="status" value="{{ current }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="Поиск по заказам" aria-label="Поиск по заказам">
+</form>
+
+<div class="stats">
+  <div class="panel stat"><div class="muted">Прибыль по оплаченным</div><div class="value">{{ stats.profit_paid|money }}</div></div>
+  <div class="panel stat"><div class="muted">Ждёт оплаты</div><div class="value">{{ stats.awaiting_total|money }}</div><div class="sub">заказов: {{ stats.awaiting_count }}</div></div>
+  <div class="panel stat"><div class="muted">Средний срок оплаты</div><div class="value">{% if stats.avg_pay_days is not none %}{{ stats.avg_pay_days|ru_num }} дн.{% else %}—{% endif %}</div></div>
+</div>
+
+<div class="chips">
+  {% for key, label, count_key in tabs %}
+  <a class="btn{% if current == key %} primary{% endif %}" href="/orders?{% if key %}status={{ key }}{% endif %}{% if q %}{% if key %}&amp;{% endif %}q={{ q|urlencode }}{% endif %}">{{ label }} <span class="count">{{ stats.counts[count_key] }}</span></a>
   {% endfor %}
 </div>
-{% if not orders %}
-<p>Заказов здесь пока нет.</p>
-{% else %}
-<div class="scroll">
-  <table>
-    <thead><tr><th>Заказ</th><th>Клиент</th><th>Начат</th><th>Завершён</th><th>Оплачен</th><th>Статус</th><th>Сумма</th><th>Прибыль</th></tr></thead>
-    <tbody>
-      {% for o in orders %}
-      <tr>
-        <td><a href="/orders/{{ o.id }}">{{ o.title }}</a></td>
-        <td>{{ o.client.name if o.client else '' }}</td>
-        <td>{{ o.started_at|date_ru }}</td>
-        <td>{{ o.completed_at|date_ru }}</td>
-        <td>{{ o.paid_at|date_ru }}</td>
-        <td>{% if overdue[o.id] %}<mark>Просрочен на {{ overdue[o.id] }} дн.</mark>{% elif o.status == 'awaiting_payment' %}<mark>{{ o.status|status_label }}</mark>{% else %}{{ o.status|status_label }}{% endif %}</td>
-        <td>{{ totals[o.id].customer_total|money }}</td>
-        <td{% if totals[o.id].net_profit < 0 %} style="color: var(--pico-del-color)"{% endif %}>{{ totals[o.id].net_profit|money }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% endif %}
-<script>
-  // Сегодняшняя дата берётся из браузера, а не с сервера: у контейнера свой часовой пояс
-  document.querySelectorAll('input[data-today]').forEach(i => {
-    if (!i.value) i.value = new Date().toLocaleDateString('sv');
-  });
-</script>
+
+<section class="panel">
+  {% if not orders %}
+  <p class="muted pad">{% if q or current %}По этому фильтру заказов нет.{% else %}Заказов пока нет. Создайте первый кнопкой «Новый заказ».{% endif %}</p>
+  {% else %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Заказ</th><th>Клиент</th><th class="hide-sm">Начат</th><th class="hide-sm">Завершён</th><th class="hide-sm">Оплачен</th><th class="n">Сумма</th><th class="n">Прибыль</th><th>Статус</th></tr></thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td><a href="/orders/{{ o.id }}">{{ o.title }}</a></td>
+          <td>{{ o.client.name if o.client else '' }}</td>
+          <td class="hide-sm">{{ o.started_at|date_ru }}</td>
+          <td class="hide-sm">{{ o.completed_at|date_ru }}</td>
+          <td class="hide-sm">{{ o.paid_at|date_ru }}</td>
+          <td class="n">{{ totals[o.id].customer_total|money }}</td>
+          <td class="n{% if totals[o.id].net_profit < 0 %} neg{% endif %}">{{ totals[o.id].net_profit|money }}</td>
+          <td>{{ status_badge(o, overdue[o.id]) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pages > 1 %}
+  {% set base = '/orders?' ~ ('status=' ~ current ~ '&amp;' if current else '') ~ ('q=' ~ (q|urlencode) ~ '&amp;' if q else '') %}
+  <div class="pager">
+    <span>{{ (page - 1) * per_page + 1 }}–{{ (page - 1) * per_page + orders|length }} из {{ total }}</span>
+    <span>
+      {% if page > 1 %}<a class="btn sm" href="{{ base }}page={{ page - 1 }}">‹ Назад</a>{% endif %}
+      {% if page < pages %}<a class="btn sm" href="{{ base }}page={{ page + 1 }}">Вперёд ›</a>{% endif %}
+    </span>
+  </div>
+  {% endif %}
+  {% endif %}
+</section>
 {% endblock %}

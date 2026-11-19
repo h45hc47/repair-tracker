@@ -1,50 +1,47 @@
 {% extends "base.html" %}
+{% block crumb %}<a href="/orders">Заказы</a><span class="muted">/</span><strong>{{ order.title }}</strong>{{ status_badge(order, overdue) }}{% endblock %}
+{% block actions %}
+<button type="submit" form="delete-form" class="btn danger">Удалить</button>
+<button type="submit" form="order-form" class="btn primary">Сохранить</button>
+{% endblock %}
 {% block content %}
-<p><a href="/orders">← Все заказы</a></p>
-<h1>{{ order.title }}</h1>
-<p>Статус: <strong>{{ order.status|status_label }}</strong>{% if overdue %} <mark>оплата просрочена на {{ overdue }} дн.</mark>{% endif %}</p>
-<section id="totals" hx-get="/orders/{{ order.id }}/totals" hx-trigger="totals-changed from:body">
-  {% include "orders/totals.html" %}
-</section>
-<form method="post" action="/orders/{{ order.id }}">
-  {% if error %}<p role="alert" style="color: var(--pico-del-color)">{{ error }}</p>{% endif %}
-  <label>Название
-    <input name="title" value="{{ values['title'] }}" required>
-  </label>
-  <label>Клиент
-    <select name="client_id">
-      <option value="">Клиент не выбран</option>
-      {% for c in clients %}<option value="{{ c.id }}"{% if values['client_id'] == c.id|string %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
-    </select>
-  </label>
-  <div class="grid">
-    <label>Дата начала
-      <input type="date" name="started_at" value="{{ values['started_at'] }}" required>
-    </label>
-    <label>Дата завершения
-      <input type="date" name="completed_at" value="{{ values['completed_at'] }}">
-    </label>
-    <label>Дата оплаты
-      <input type="date" name="paid_at" value="{{ values['paid_at'] }}">
-    </label>
+{% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+<div class="cols">
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Основное</h2></div>
+      <form id="order-form" method="post" action="/orders/{{ order.id }}" class="pad">
+        <div class="fields">
+          <label class="field wide"><span>Название</span><input name="title" value="{{ values['title'] }}" required></label>
+          <label class="field"><span>Клиент</span>
+            <select name="client_id">
+              <option value="">Клиент не выбран</option>
+              {% for c in clients %}<option value="{{ c.id }}"{% if values['client_id'] == c.id|string %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="field"><span>Дата начала</span><input type="date" name="started_at" value="{{ values['started_at'] }}" required></label>
+          <label class="field"><span>Дата завершения</span><input type="date" name="completed_at" value="{{ values['completed_at'] }}"></label>
+          <label class="field"><span>Дата оплаты</span><input type="date" name="paid_at" value="{{ values['paid_at'] }}"></label>
+          <label class="field" style="flex:0 0 110px;min-width:110px"><span>Доля, %</span><input type="number" name="my_share_percent" min="0" max="100" step="1" value="{{ values['my_share_percent'] }}" required></label>
+          <label class="field wide"><span>Заметка</span><textarea name="note" rows="2">{{ values['note'] }}</textarea></label>
+        </div>
+        <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn sm" onclick="this.form.completed_at.value = new Date().toLocaleDateString('sv')">Завершён сегодня</button>
+          <button type="button" class="btn sm" onclick="this.form.paid_at.value = new Date().toLocaleDateString('sv')">Оплачен сегодня</button>
+        </p>
+      </form>
+    </section>
+    {# услуги выбирают оборудование заказа, поэтому перечитываются при его изменении #}
+    {% for part, refresh in [('equipment', ''), ('services', ', equipment-changed from:body'), ('materials', ''), ('expenses', ''), ('visits', '')] %}
+    <div hx-get="/orders/{{ order.id }}/{{ part }}" hx-trigger="load{{ refresh }}" hx-swap="innerHTML"></div>
+    {% endfor %}
   </div>
-  <div role="group">
-    <button type="button" class="secondary outline" onclick="this.form.completed_at.value = new Date().toLocaleDateString('sv')">Завершён сегодня</button>
-    <button type="button" class="secondary outline" onclick="this.form.paid_at.value = new Date().toLocaleDateString('sv')">Оплачен сегодня</button>
-  </div>
-  <label>Моя доля, %
-    <input type="number" name="my_share_percent" min="0" max="100" step="1" value="{{ values['my_share_percent'] }}" required>
-  </label>
-  <label>Заметка
-    <textarea name="note" rows="3">{{ values['note'] }}</textarea>
-  </label>
-  <button type="submit">Сохранить</button>
-</form>
-{# услуги выбирают оборудование заказа, поэтому перечитываются при его изменении #}
-{% for part, refresh in [('equipment', ''), ('services', ', equipment-changed from:body'), ('materials', ''), ('expenses', ''), ('visits', '')] %}
-<div hx-get="/orders/{{ order.id }}/{{ part }}" hx-trigger="load{{ refresh }}" hx-swap="innerHTML"></div>
-{% endfor %}
-<form method="post" action="/orders/{{ order.id }}/delete" onsubmit="return confirm('Удалить заказ со всеми данными?')">
-  <button type="submit" class="secondary outline">Удалить заказ</button>
-</form>
+  <aside class="panel">
+    <div class="panel-head"><h2>Итоги</h2></div>
+    <div id="totals" hx-get="/orders/{{ order.id }}/totals" hx-trigger="totals-changed from:body">
+      {% include "orders/totals.html" %}
+    </div>
+  </aside>
+</div>
+<form id="delete-form" method="post" action="/orders/{{ order.id }}/delete" onsubmit="return confirm('Удалить заказ со всеми данными?')" hidden></form>
 {% endblock %}
