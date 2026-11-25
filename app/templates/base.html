@@ -19,7 +19,9 @@
   <script src="/static/app.js" defer></script>
 </head>
 <body>
+{% set user = request.state.user %}
 <div class="app">
+  {% if user %}
   <aside class="sidebar" id="sidebar" aria-label="Основное меню">
     <div class="brand"><span class="logo"></span><span class="nav-label">Repair Tracker</span></div>
     <nav>
@@ -31,17 +33,22 @@
       {% endfor %}
     </nav>
     <div class="sidebar-foot">
+      <div class="user-card nav-label"><strong>{{ user.name }}</strong><span class="muted">{{ user.role|role_label }}</span></div>
+      <form method="post" action="/logout" class="plain"><button type="submit" class="nav-link" title="Выйти">{{ icon('logout') }}<span class="nav-label">Выйти</span></button></form>
       <button type="button" class="nav-link collapse" data-nav-collapse aria-label="Свернуть или развернуть меню" title="Свернуть или развернуть меню">{{ icon('chevron') }}<span class="nav-label">Свернуть меню</span></button>
     </div>
   </aside>
   <div class="backdrop" data-nav-close></div>
+  {% endif %}
   <div class="main">
+    {% if user %}
     <header class="topbar">
       <button type="button" class="icon-btn menu-btn" data-nav-open aria-label="Открыть меню">{{ icon('menu') }}</button>
       <div class="crumb">{% block crumb %}{% set group = nav_group(request.url.path) %}{% if group %}<span class="muted crumb-group">{{ group }} /</span>{% endif %}<strong>{{ title }}</strong>{% endblock %}</div>
       <div class="spacer"></div>
       {% block actions %}{% endblock %}
     </header>
+    {% endif %}
     <main class="content">{% block content %}{% endblock %}</main>
   </div>
 </div>

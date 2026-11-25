@@ -6,6 +6,13 @@ services:
       - "127.0.0.1:8000:8000"   # только этот компьютер; для домашней сети: "8000:8000"
     environment:
       TZ: Europe/Moscow
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}   # true, когда приложение открывается по HTTPS
+      SESSION_DAYS: ${SESSION_DAYS:-14}
+      # Только для первого запуска: создаётся администратор, если пользователей ещё нет.
+      # После входа удалите ADMIN_PASSWORD из .env.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-Администратор}
     volumes:
       - ./data:/data
     restart: unless-stopped

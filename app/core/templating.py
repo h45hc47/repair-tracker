@@ -4,6 +4,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
 from app.core.money import format_money, money_input
+from app.modules.auth.models import ROLE_LABELS
 
 APP_DIR = Path(__file__).resolve().parent.parent
 
@@ -28,6 +29,7 @@ ICONS = {  # контурные иконки 16×16 (содержимое svg)
     "gear": '<circle cx="8" cy="8" r="2"/><path d="M8 2v2m0 8v2M2 8h2m8 0h2M4 4l1.4 1.4m5.2 5.2L12 12M12 4l-1.4 1.4M5.4 10.6L4 12"/>',
     "chevron": '<path d="M10 4L6 8l4 4"/>',
     "menu": '<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>',
+    "logout": '<path d="M6 3H3.5v10H6M10 5l3 3-3 3M13 8H6.5"/>',
 }
 
 
@@ -39,5 +41,6 @@ def nav_group(path: str) -> str:
     return next((g for g, items in NAV for href, _, _ in items if path.startswith(href)), "")
 
 
+templates.env.filters["role_label"] = lambda role: ROLE_LABELS.get(role, role)
 templates.env.filters["ru_num"] = lambda v: str(v).replace(".", ",")
 templates.env.globals.update(nav=NAV, icon=icon, nav_group=nav_group)

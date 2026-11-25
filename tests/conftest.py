@@ -1,14 +1,23 @@
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker
+from starlette.requests import Request
 
 import app.core.registry  # noqa: F401
 from app.core.db import Base, get_session, make_engine
 from app.main import app
+from app.modules.auth.models import User
+from app.modules.auth.security import login_limiter, require_user
+
+
+@pytest.fixture(autouse=True)
+def _fresh_limiter():
+    login_limiter.failures.clear()
 
 
 @pytest.fixture
-async def client(tmp_path):
+async def db(tmp_path):
+    """Фабрика сессий над временной БД; get_session приложения подменяется на неё."""
     engine = make_engine(f"sqlite+aiosqlite:///{tmp_path}/t.db")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -19,17 +28,34 @@ async def client(tmp_path):
             yield s
 
     app.dependency_overrides[get_session] = override
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
-        yield c
+    yield factory
     app.dependency_overrides.clear()
     await engine.dispose()
 
 
 @pytest.fixture
-async def session(tmp_path):
-    engine = make_engine(f"sqlite+aiosqlite:///{tmp_path}/t.db")
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    async with async_sessionmaker(engine, expire_on_commit=False)() as s:
+async def anon_client(db):
+    """Клиент без входа: для проверки самой авторизации."""
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+        yield c
+
+
+@pytest.fixture
+async def client(db):
+    """Клиент, уже вошедший как администратор: для проверки остальных страниц."""
+    admin = User(id=1, email="admin@test.dev", hashed_password="x", is_active=True, is_superuser=True,
+                 is_verified=True, name="Тест Админ", role="admin")
+
+    async def fake_user(request: Request):
+        request.state.user = admin
+        return admin
+
+    app.dependency_overrides[require_user] = fake_user
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+        yield c
+
+
+@pytest.fixture
+async def session(db):
+    async with db() as s:
         yield s
-    await engine.dispose()

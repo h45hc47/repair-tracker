@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="login-wrap">
+  <section class="panel login-card">
+    <div class="panel-head"><h2>Вход в Repair Tracker</h2></div>
+    <form method="post" action="/login" class="pad">
+      {% if error %}<p class="alert error" role="alert" style="margin-bottom:12px">{{ error }}</p>{% endif %}
+      {% if no_users %}
+      <p class="alert" style="margin-bottom:12px;border-color:var(--bd-orange);color:var(--orange)">Пользователей ещё нет. Создайте администратора командой<br>
+        <code>docker compose exec app python -m app.modules.auth.cli create-user --email you@example.com --name "Имя" --role admin</code></p>
+      {% endif %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="fields" style="flex-direction:column;align-items:stretch">
+        <label class="field"><span>Логин (почта)</span><input type="email" name="email" value="{{ email }}" autocomplete="username" autocapitalize="none" required autofocus></label>
+        <label class="field"><span>Пароль</span><input type="password" name="password" autocomplete="current-password" required></label>
+      </div>
+      <p style="margin-top:16px"><button type="submit" class="btn primary" style="width:100%;justify-content:center">Войти</button></p>
+    </form>
+  </section>
+</div>
+{% endblock %}

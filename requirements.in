@@ -8,3 +8,4 @@ pydantic-settings
 jinja2
 python-multipart
 tzdata
+fastapi-users

@@ -1,6 +1,8 @@
 # Подхватывается автоматически при `docker compose up` (режим разработки)
 services:
   app:
+    environment:
+      DEBUG: "true"   # открывает /docs со списком маршрутов
     volumes:
       - ./data:/data
       - ./app:/srv/app
