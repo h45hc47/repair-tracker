@@ -4,9 +4,10 @@
   {% if current %}<input type="hidden" name="status" value="{{ current }}">{% endif %}
   <input type="search" name="q" value="{{ q }}" placeholder="Поиск по заказам" aria-label="Поиск по заказам">
 </form>
-<button type="button" class="btn primary" data-toggle="#new-order">+ Новый заказ</button>
+{% if can(request, 'orders.manage') %}<button type="button" class="btn primary" data-toggle="#new-order">+ Новый заказ</button>{% endif %}
 {% endblock %}
 {% block content %}
+{% if can(request, 'orders.manage') %}
 <section class="panel" id="new-order"{% if not error %} hidden{% endif %}>
   <div class="panel-head"><h2>Новый заказ</h2></div>
   <form method="post" action="/orders" class="add-form" style="border:0">
@@ -17,11 +18,16 @@
         <option value="">Клиент не выбран</option>
         {% for c in clients %}<option value="{{ c.id }}"{% if values['client_id'] == c.id|string %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
       </select>
+      <select name="engineer_id" aria-label="Ответственный">
+        <option value="">Ответственный не назначен</option>
+        {% for u in assignees %}<option value="{{ u.id }}"{% if values['engineer_id'] == u.id|string %} selected{% endif %}>{{ u.name }}</option>{% endfor %}
+      </select>
       <input type="date" name="started_at" aria-label="Дата начала" value="{{ values['started_at'] }}" data-today required>
       <button type="submit" class="btn primary">Создать</button>
     </div>
   </form>
 </section>
+{% endif %}
 
 <form class="search search-inline" method="get" action="/orders" role="search">
   {% if current %}<input type="hidden" name="status" value="{{ current }}">{% endif %}
@@ -46,12 +52,13 @@
   {% else %}
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Заказ</th><th>Клиент</th><th class="hide-sm">Начат</th><th class="hide-sm">Завершён</th><th class="hide-sm">Оплачен</th><th class="n">Сумма</th><th class="n">Прибыль</th><th>Статус</th></tr></thead>
+      <thead><tr><th>Заказ</th><th>Клиент</th>{% if can(request, 'orders.view_all') %}<th class="hide-sm">Ответственный</th>{% endif %}<th class="hide-sm">Начат</th><th class="hide-sm">Завершён</th><th class="hide-sm">Оплачен</th><th class="n">Сумма</th><th class="n">Прибыль</th><th>Статус</th></tr></thead>
       <tbody>
         {% for o in orders %}
         <tr>
           <td><a href="/orders/{{ o.id }}">{{ o.title }}</a></td>
           <td>{{ o.client.name if o.client else '' }}</td>
+          {% if can(request, 'orders.view_all') %}<td class="hide-sm">{{ o.engineer.name if o.engineer else '—' }}</td>{% endif %}
           <td class="hide-sm">{{ o.started_at|date_ru }}</td>
           <td class="hide-sm">{{ o.completed_at|date_ru }}</td>
           <td class="hide-sm">{{ o.paid_at|date_ru }}</td>

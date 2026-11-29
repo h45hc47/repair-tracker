@@ -1,10 +1,11 @@
 """Вложенные разделы карточки заказа (подгружаются в неё через HTMX)."""
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crud import Field, make_crud_router
 from app.modules.catalog.models import Service
 from app.modules.catalog.options import equipment_options, service_options
+from app.modules.orders.access import require_order_writable
 from app.modules.orders.models import (
     EXPENSE_CATEGORIES,
     Expense,
@@ -15,6 +16,7 @@ from app.modules.orders.models import (
 )
 from app.modules.orders.options import order_equipment_options
 
+ORDER_GUARD = [Depends(require_order_writable)]  # инженер работает только в своих неоплаченных заказах
 TOTALS = "totals-changed"  # событие HTMX: панель итогов в карточке заказа перечитывается
 
 
@@ -96,8 +98,8 @@ expenses = make_crud_router(
 )
 
 router = APIRouter()
-router.include_router(visits)
-router.include_router(equipment)
-router.include_router(services)
-router.include_router(materials)
-router.include_router(expenses)
+router.include_router(visits, dependencies=ORDER_GUARD)
+router.include_router(equipment, dependencies=ORDER_GUARD)
+router.include_router(services, dependencies=ORDER_GUARD)
+router.include_router(materials, dependencies=ORDER_GUARD)
+router.include_router(expenses, dependencies=ORDER_GUARD)

@@ -25,9 +25,9 @@
   <aside class="sidebar" id="sidebar" aria-label="Основное меню">
     <div class="brand"><span class="logo"></span><span class="nav-label">Repair Tracker</span></div>
     <nav>
-      {% for group, items in nav %}
+      {% for group, items in visible_nav(user) %}
       <div class="nav-group nav-label">{{ group }}</div>
-      {% for href, label, ic in items %}
+      {% for href, label, ic, _perm in items %}
       <a class="nav-link{% if request.url.path.startswith(href) %} on{% endif %}" href="{{ href }}" title="{{ label }}"{% if request.url.path.startswith(href) %} aria-current="page"{% endif %}>{{ icon(ic) }}<span class="nav-label">{{ label }}</span></a>
       {% endfor %}
       {% endfor %}

@@ -13,6 +13,22 @@ def _date(form, name: str, label: str, required: bool = False) -> date | None:
         raise ValueError(f"«{label}»: неверная дата") from None
 
 
+def _int_or_none(raw) -> int | None:
+    try:
+        return int(raw) if raw else None
+    except ValueError:
+        raise ValueError("Выберите ответственного из списка") from None
+
+
+def parse_engineer_form(form, order) -> dict:
+    """Что может менять инженер в своём неоплаченном заказе: дату завершения и заметку (оплаченный заказ
+    ему закрыт ещё до этого места, см. require_order_writable). Всё остальное в запросе игнорируется."""
+    completed = _date(form, "completed_at", "Дата завершения")
+    if completed and completed < order.started_at:
+        raise ValueError("Дата завершения раньше даты начала")
+    return {"note": (form.get("note") or "").strip() or None, "completed_at": completed}
+
+
 def parse_order_form(form, *, full: bool) -> dict:
     """full=False: форма создания; full=True: полная карточка (даты, доля, заметка)."""
     title = (form.get("title") or "").strip()
@@ -23,6 +39,7 @@ def parse_order_form(form, *, full: bool) -> dict:
         "title": title,
         "client_id": int(client_id) if client_id else None,
         "started_at": _date(form, "started_at", "Дата начала", required=True),
+        "engineer_id": _int_or_none(form.get("engineer_id")),
     }
     if not full:
         return data
@@ -51,6 +68,7 @@ def order_values(order) -> dict[str, str]:
     return {
         "title": order.title,
         "client_id": str(order.client_id or ""),
+        "engineer_id": str(order.engineer_id or ""),
         "started_at": iso(order.started_at),
         "completed_at": iso(order.completed_at),
         "paid_at": iso(order.paid_at),

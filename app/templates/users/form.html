@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block actions %}<a class="btn" href="/users">К списку</a>{% endblock %}
+{% block content %}
+{% if done %}<p class="alert ok" role="status">{{ done }}</p>{% endif %}
+{% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+
+<section class="panel" style="max-width:640px">
+  <div class="panel-head"><h2>{{ 'Данные пользователя' if target else 'Новый пользователь' }}</h2></div>
+  <form method="post" action="{{ '/users/' ~ target.id if target else '/users' }}" class="pad">
+    <div class="fields">
+      <label class="field wide"><span>Имя</span>
+        <input name="name" value="{{ values['name'] }}" maxlength="100" required{% if not target %} autofocus{% endif %}></label>
+      <label class="field wide"><span>Логин (почта)</span>
+        <input type="email" name="email" value="{{ values['email'] }}" autocapitalize="none" autocomplete="off" required>
+        <small class="muted">Письма не отправляются, почта нужна только как логин.</small></label>
+      <label class="field wide"><span>Роль</span>
+        {% if is_self %}
+        <input type="hidden" name="role" value="{{ values['role'] }}">
+        <select disabled aria-label="Роль">{% for v, l in roles %}<option{% if values['role'] == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        <small class="muted">Свою роль менять нельзя.</small>
+        {% else %}
+        <select name="role" required>
+          {% for v, l in roles %}<option value="{{ v }}"{% if values['role'] == v %} selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+        {% endif %}
+      </label>
+      {% if not target %}
+      <label class="field wide"><span>Пароль</span>
+        <span class="row-inline">
+          <input type="text" name="password" id="new-password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <button type="button" class="btn" data-gen-password="#new-password">Сгенерировать</button>
+        </span>
+        <small class="muted">Не короче 10 символов. Сообщите пароль пользователю: сменить его он сможет сам в «Настройках».</small></label>
+      {% endif %}
+    </div>
+    <p style="margin-top:12px"><button type="submit" class="btn primary">{{ 'Сохранить' if target else 'Создать' }}</button></p>
+  </form>
+</section>
+
+{% if target %}
+<section class="panel" style="max-width:640px">
+  <div class="panel-head"><h2>Доступ</h2></div>
+  <div class="pad">
+    <p style="margin-bottom:12px">Статус:
+      {% if target.is_active %}<span class="badge green">Активен</span>{% else %}<span class="badge red">Заблокирован</span>{% endif %}
+      <span class="muted"> · последний вход: {{ target.last_login_at|datetime_ru if target.last_login_at else 'не входил' }}</span></p>
+    {% if is_self %}
+    <p class="muted">Себя заблокировать нельзя. Свой пароль меняется в «Настройках».</p>
+    {% elif target.is_active %}
+    <form method="post" action="/users/{{ target.id }}/block" class="plain">
+      <button type="submit" class="btn danger" onclick="return confirm('Заблокировать пользователя? Он сразу выйдет из системы.')">Заблокировать</button>
+      <span class="muted">Вход закрывается сразу, заказы и история остаются.</span>
+    </form>
+    {% else %}
+    <form method="post" action="/users/{{ target.id }}/unblock" class="plain"><button type="submit" class="btn">Разблокировать</button></form>
+    {% endif %}
+  </div>
+</section>
+
+{% if not is_self %}
+<section class="panel" style="max-width:640px">
+  <div class="panel-head"><h2>Сброс пароля</h2></div>
+  <form method="post" action="/users/{{ target.id }}/password" class="pad">
+    <label class="field wide"><span>Новый пароль</span>
+      <span class="row-inline">
+        <input type="text" name="password" id="reset-password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        <button type="button" class="btn" data-gen-password="#reset-password">Сгенерировать</button>
+      </span>
+      <small class="muted">Все текущие сессии пользователя закроются, ему придётся войти с новым паролем.</small></label>
+    <p style="margin-top:12px"><button type="submit" class="btn">Сменить пароль</button></p>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

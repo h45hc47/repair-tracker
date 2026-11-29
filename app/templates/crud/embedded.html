@@ -1,4 +1,4 @@
 <section class="panel">
-  <div class="panel-head"><h2>{{ title }}</h2><button type="button" class="btn sm" data-toggle="#add-{{ key }}">+ Добавить</button></div>
+  <div class="panel-head"><h2>{{ title }}</h2>{% if not readonly %}<button type="button" class="btn sm" data-toggle="#add-{{ key }}">+ Добавить</button>{% endif %}</div>
   {% include "crud/section.html" %}
 </section>

@@ -1,4 +1,4 @@
-<form id="add-{{ key }}" class="add-form"{% if embedded and items %} hidden{% endif %} hx-post="{{ prefix }}" hx-target="#rows-{{ key }}" hx-swap="beforeend"
+{% if not readonly %}<form id="add-{{ key }}" class="add-form"{% if embedded and items %} hidden{% endif %} hx-post="{{ prefix }}" hx-target="#rows-{{ key }}" hx-swap="beforeend"
       hx-on::before-request="document.getElementById('error-{{ key }}').textContent=''"
       hx-on::after-request="if (!event.detail.xhr.getResponseHeader('HX-Retarget')) this.reset()">
   <div class="fields">
@@ -27,11 +27,11 @@
     {% endfor %}
     <button type="submit" class="btn primary">Добавить</button>
   </div>
-</form>
+</form>{% endif %}
 <p id="error-{{ key }}" class="form-error" role="alert"></p>
 <div class="table-wrap">
   <table>
-    <thead><tr>{% for f in fields %}<th{% if f.kind in ('money', 'computed', 'int') %} class="n"{% endif %}>{{ f.label }}</th>{% endfor %}<th></th></tr></thead>
+    <thead><tr>{% for f in fields %}<th{% if f.kind in ('money', 'computed', 'int') %} class="n"{% endif %}>{{ f.label }}</th>{% endfor %}{% if not readonly %}<th></th>{% endif %}</tr></thead>
     <tbody id="rows-{{ key }}">{% for item in items %}{% include "crud/row.html" %}{% endfor %}</tbody>
   </table>
 </div>

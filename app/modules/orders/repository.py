@@ -4,6 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from app.modules.auth.models import User
 from app.modules.clients.models import Client
 from app.modules.finance.calc import MaterialLine, ServiceLine, Totals, calc_order
 from app.modules.orders.models import Expense, MaterialItem, Order, ServiceItem
@@ -16,9 +17,11 @@ STATUS_FILTERS = {
 }
 
 
-async def list_orders(s: AsyncSession, status: str | None = None, *,
-                      overdue_before: date | None = None) -> list[Order]:
-    q = select(Order).options(joinedload(Order.client))
+async def list_orders(s: AsyncSession, status: str | None = None, *, overdue_before: date | None = None,
+                      engineer_id: int | None = None) -> list[Order]:
+    q = select(Order).options(joinedload(Order.client), joinedload(Order.engineer))
+    if engineer_id is not None:  # только заказы этого ответственного
+        q = q.where(Order.engineer_id == engineer_id)
     q = q.order_by(Order.started_at.desc(), Order.id.desc())
     if status == "overdue" and overdue_before:  # завершён раньше этой даты и не оплачен
         q = q.where(*STATUS_FILTERS["awaiting_payment"], Order.completed_at < overdue_before)
@@ -28,8 +31,13 @@ async def list_orders(s: AsyncSession, status: str | None = None, *,
 
 
 async def get_order(s: AsyncSession, order_id: int) -> Order | None:
-    q = select(Order).where(Order.id == order_id).options(joinedload(Order.client))
+    q = select(Order).where(Order.id == order_id).options(joinedload(Order.client), joinedload(Order.engineer))
     return (await s.scalars(q)).first()
+
+
+async def list_assignees(s: AsyncSession) -> list[User]:
+    """Кого можно назначить ответственным: любой активный пользователь (администратор тоже может чинить)."""
+    return list((await s.scalars(select(User).where(User.is_active.is_(True)).order_by(User.name))).all())
 
 
 async def list_clients(s: AsyncSession) -> list[Client]:

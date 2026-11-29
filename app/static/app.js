@@ -26,6 +26,19 @@
     r.addEventListener('change', function () { store('theme', r.value); root.dataset.theme = r.value; });
   });
 
+  // генератор пароля для администратора: подставляет случайный пароль в поле и показывает его, чтобы передать пользователю
+  document.querySelectorAll('[data-gen-password]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var input = document.querySelector(b.dataset.genPassword);
+      if (!input) return;
+      var chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+      var rnd = new Uint32Array(16);
+      crypto.getRandomValues(rnd);
+      for (var i = 0; i < rnd.length; i++) out += chars[rnd[i] % chars.length];
+      input.value = out; input.focus(); input.select();
+    });
+  });
+
   // «сегодня» берётся из браузера, а не с сервера: у контейнера свой часовой пояс
   document.querySelectorAll('input[data-today]').forEach(function (i) {
     if (!i.value) i.value = new Date().toLocaleDateString('sv');

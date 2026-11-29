@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException, Request
 
 from app.modules.auth.backend import current_active_user
 from app.modules.auth.models import User
+from app.modules.auth.permissions import Permission, can
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -14,6 +15,17 @@ async def require_user(request: Request, user: User = Depends(current_active_use
     """Зависимость всех закрытых маршрутов: без входа даёт 401 (его превращает во вход обработчик в main)."""
     request.state.user = user
     return user
+
+
+def require_permission(permission: Permission):
+    """Зависимость маршрута: пускает только роли с этим правом (иначе 403)."""
+
+    async def dependency(user: User = Depends(require_user)) -> User:
+        if not can(user, permission):
+            raise HTTPException(403, "У вашей роли нет доступа к этому разделу")
+        return user
+
+    return dependency
 
 
 async def check_origin(request: Request) -> None:

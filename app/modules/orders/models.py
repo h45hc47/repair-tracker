@@ -15,6 +15,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
+from app.modules.auth.models import User
+from app.modules.clients.models import Client
 
 # Деньги хранятся целыми числами в копейках.
 # lazy="raise": связи нужно грузить явно (selectinload), иначе async падает неожиданно.
@@ -50,7 +52,11 @@ class Order(Base):
         DateTime, server_default=func.now(), onupdate=func.now()
     )
 
-    client = relationship("Client", lazy="raise")
+    client = relationship(Client, lazy="raise")
+    # Ответственный (инженер видит только свои заказы) и кто создал; при удалении пользователя остаются пустыми
+    engineer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    engineer = relationship(User, foreign_keys=[engineer_id], lazy="raise")
     visits: Mapped[list["Visit"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", passive_deletes=True, lazy="raise",
         order_by="Visit.visited_at",

@@ -14,13 +14,14 @@ import sys
 from collections.abc import Mapping
 
 from fastapi_users import exceptions
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import SessionFactory
 from app.modules.auth.db import SQLAlchemyUserDb
 from app.modules.auth.manager import UserCreate, UserManager
-from app.modules.auth.models import AccessToken, Role, User
+from app.modules.auth.models import Role, User
+from app.modules.auth.service import close_sessions
 
 
 async def create_user(s: AsyncSession, email: str, name: str, role: Role, password: str) -> User:
@@ -35,7 +36,7 @@ async def set_password(s: AsyncSession, email: str, password: str) -> None:
     user = await manager.get_by_email(email)  # UserNotExists, если такого нет
     await manager.validate_password(password, user)
     await manager.user_db.update(user, {"hashed_password": manager.password_helper.hash(password)})
-    await s.execute(delete(AccessToken).where(AccessToken.user_id == user.id))  # все сессии пользователя закрываются
+    await close_sessions(s, user.id)  # все сессии пользователя закрываются
     await s.commit()
 
 

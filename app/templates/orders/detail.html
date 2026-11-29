@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% block crumb %}<a href="/orders">Заказы</a><span class="muted">/</span><strong>{{ order.title }}</strong>{{ status_badge(order, overdue) }}{% endblock %}
 {% block actions %}
-<button type="submit" form="delete-form" class="btn danger">Удалить</button>
-<button type="submit" form="order-form" class="btn primary">Сохранить</button>
+{% if can(request, 'orders.delete') %}<button type="submit" form="delete-form" class="btn danger">Удалить</button>{% endif %}
+{% if not locked %}<button type="submit" form="order-form" class="btn primary">Сохранить</button>{% endif %}
 {% endblock %}
 {% block content %}
+{% set manage = can(request, 'orders.manage') %}
 {% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+{% if locked %}<p class="alert" role="status" style="border-color:var(--bd-orange);color:var(--orange)">Заказ оплачен, правки закрыты. Если нужно что-то исправить, обратитесь к менеджеру.</p>{% endif %}
 <div class="cols">
   <div class="stack">
     <section class="panel">
       <div class="panel-head"><h2>Основное</h2></div>
+      {% if manage %}
       <form id="order-form" method="post" action="/orders/{{ order.id }}" class="pad">
         <div class="fields">
           <label class="field wide"><span>Название</span><input name="title" value="{{ values['title'] }}" required></label>
@@ -17,6 +20,12 @@
             <select name="client_id">
               <option value="">Клиент не выбран</option>
               {% for c in clients %}<option value="{{ c.id }}"{% if values['client_id'] == c.id|string %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="field"><span>Ответственный</span>
+            <select name="engineer_id">
+              <option value="">Не назначен</option>
+              {% for u in assignees %}<option value="{{ u.id }}"{% if values['engineer_id'] == u.id|string %} selected{% endif %}>{{ u.name }}</option>{% endfor %}
             </select>
           </label>
           <label class="field"><span>Дата начала</span><input type="date" name="started_at" value="{{ values['started_at'] }}" required></label>
@@ -30,6 +39,26 @@
           <button type="button" class="btn sm" onclick="this.form.paid_at.value = new Date().toLocaleDateString('sv')">Оплачен сегодня</button>
         </p>
       </form>
+      {% else %}
+      <form id="order-form" method="post" action="/orders/{{ order.id }}" class="pad">
+        <dl class="kv" style="padding:0 0 12px">
+          <div><dt>Название</dt><dd>{{ order.title }}</dd></div>
+          <div><dt>Клиент</dt><dd>{{ order.client.name if order.client else '—' }}</dd></div>
+          {% if order.client and (order.client.phone or order.client.address) %}
+          <div><dt>Контакты</dt><dd>{{ [order.client.phone, order.client.address]|select|join(', ') }}</dd></div>
+          {% endif %}
+          <div><dt>Дата начала</dt><dd>{{ order.started_at|date_ru }}</dd></div>
+          <div><dt>Дата оплаты</dt><dd>{{ order.paid_at|date_ru or '—' }}</dd></div>
+        </dl>
+        <div class="fields">
+          <label class="field"><span>Дата завершения</span><input type="date" name="completed_at" value="{{ values['completed_at'] }}"{% if order.paid_at or locked %} disabled{% endif %}></label>
+          <label class="field wide"><span>Заметка</span><textarea name="note" rows="2"{% if locked %} disabled{% endif %}>{{ values['note'] }}</textarea></label>
+        </div>
+        {% if not order.paid_at %}
+        <p style="margin-top:12px"><button type="button" class="btn sm" onclick="this.form.completed_at.value = new Date().toLocaleDateString('sv')">Завершён сегодня</button></p>
+        {% endif %}
+      </form>
+      {% endif %}
     </section>
     {# услуги выбирают оборудование заказа, поэтому перечитываются при его изменении #}
     {% for part, refresh in [('equipment', ''), ('services', ', equipment-changed from:body'), ('materials', ''), ('expenses', ''), ('visits', '')] %}
@@ -43,5 +72,5 @@
     </div>
   </aside>
 </div>
-<form id="delete-form" method="post" action="/orders/{{ order.id }}/delete" onsubmit="return confirm('Удалить заказ со всеми данными?')" hidden></form>
+{% if can(request, 'orders.delete') %}<form id="delete-form" method="post" action="/orders/{{ order.id }}/delete" onsubmit="return confirm('Удалить заказ со всеми данными?')" hidden></form>{% endif %}
 {% endblock %}

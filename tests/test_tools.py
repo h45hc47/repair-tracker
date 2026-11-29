@@ -49,3 +49,13 @@ async def test_seed_builds_reportable_data(session):
     with pytest.raises(RuntimeError):  # во второй раз в непустую БД не пишет
         await seed(session)
     assert await session.scalar(select(func.count(Order.id))) == 28
+
+
+def test_order_models_work_when_imported_alone():
+    """Скрипты (seed, миграции) импортируют только часть моделей: связи не должны зависеть от импорта остальных."""
+    import subprocess
+    import sys
+
+    code = "import app.modules.orders.models, sqlalchemy.orm as o; o.configure_mappers()"
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-500:]

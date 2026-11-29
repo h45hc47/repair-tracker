@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel" style="max-width:520px">
+  <div class="panel-head"><h2>{{ title }}</h2></div>
+  <div class="pad">
+    <p class="muted" style="margin-bottom:12px">{{ message }}</p>
+    <a class="btn" href="/orders">К заказам</a>
+  </div>
+</section>
+{% endblock %}

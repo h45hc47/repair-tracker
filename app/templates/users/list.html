@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block actions %}<a class="btn primary" href="/users/new">+ Новый пользователь</a>{% endblock %}
+{% block content %}
+{% if done %}<p class="alert ok" role="status">{{ done }}</p>{% endif %}
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Имя</th><th class="hide-sm">Логин</th><th>Роль</th><th>Статус</th><th class="hide-sm">Последний вход</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr{% if not u.is_active %} class="archived"{% endif %}>
+          <td><a href="/users/{{ u.id }}">{{ u.name }}</a>{% if u.id == me.id %} <span class="muted">(вы)</span>{% endif %}</td>
+          <td class="hide-sm">{{ u.email }}</td>
+          <td>{{ u.role|role_label }}</td>
+          <td>{% if u.is_active %}<span class="badge green">Активен</span>{% else %}<span class="badge red">Заблокирован</span>{% endif %}</td>
+          <td class="hide-sm">{{ u.last_login_at|datetime_ru if u.last_login_at else 'не входил' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

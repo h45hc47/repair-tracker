@@ -15,6 +15,14 @@
   </div>
 </section>
 <section class="panel" style="max-width:640px">
+  <div class="panel-head"><h2>Учётная запись</h2></div>
+  <div class="pad">
+    <p><strong>{{ user.name }}</strong> <span class="muted">· {{ user.role|role_label }} · {{ user.email }}</span></p>
+    <p style="margin-top:12px"><a class="btn" href="/account/password">Сменить пароль</a></p>
+  </div>
+</section>
+{% if can(request, 'settings.manage') %}
+<section class="panel" style="max-width:640px">
   <div class="panel-head"><h2>Заказы и оплата</h2></div>
   <form method="post" action="/settings" class="pad">
     <div class="fields">
@@ -28,4 +36,5 @@
     <p style="margin-top:12px"><button type="submit" class="btn primary">Сохранить</button></p>
   </form>
 </section>
+{% endif %}
 {% endblock %}

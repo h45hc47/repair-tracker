@@ -2,12 +2,12 @@
   {% for f in fields %}{% set v = f.value(item) if f.kind == 'computed' else item|attr(f.name) %}
   <td{% if f.kind in ('money', 'computed', 'int') %} class="n"{% endif %}>{% if f.kind in ('money', 'computed') %}{{ v|money }}{% elif f.kind == 'time' %}{{ v.strftime('%H:%M') if v else '' }}{% elif f.kind == 'date' %}{{ v|date_ru }}{% elif f.kind == 'select' %}{{ (item|attr(f.display)) if f.display else labels[f.name].get(v, '') }}{% else %}{{ v or '' }}{% endif %}</td>
   {% endfor %}
-  <td class="actions">
+  {% if not readonly %}<td class="actions">
     <button class="btn sm ghost" hx-get="{{ prefix }}/{{ item.id }}/edit" hx-target="closest tr" hx-swap="outerHTML">Изменить</button>
     {% if archivable %}
     <button class="btn sm ghost" hx-post="{{ prefix }}/{{ item.id }}/toggle" hx-target="closest tr" hx-swap="outerHTML">{{ 'В архив' if item.is_active else 'Вернуть' }}</button>
     {% else %}
     <button class="btn sm ghost" hx-delete="{{ prefix }}/{{ item.id }}" hx-confirm="Удалить запись?" hx-target="closest tr" hx-swap="outerHTML">Удалить</button>
     {% endif %}
-  </td>
+  </td>{% endif %}
 </tr>

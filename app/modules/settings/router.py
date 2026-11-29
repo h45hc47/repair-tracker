@@ -4,6 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
 from app.core.templating import templates
+from app.modules.auth.permissions import Permission
+from app.modules.auth.security import require_permission
 from app.modules.settings.service import get_app_settings
 
 router = APIRouter(prefix="/settings", tags=["Настройки"])
@@ -36,7 +38,7 @@ async def page(request: Request, saved: bool = False, s: AsyncSession = Depends(
     return await _page(request, s, saved=saved)
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_permission(Permission.SETTINGS))])
 async def save(request: Request, s: AsyncSession = Depends(get_session)):
     form = await request.form()
     try:
